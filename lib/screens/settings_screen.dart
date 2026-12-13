@@ -11,9 +11,17 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final repo = context.watch<SafeAssistRepository>();
     final sos = context.watch<SosProvider>();
     final settings = repo.appSettings;
+    final themeMode = repo.themeMode;
+
+    final themeHint = switch (themeMode) {
+      ThemeMode.system => "Follows your phone's Light or Dark mode",
+      ThemeMode.light => 'High-contrast Light mode for bright daylight',
+      ThemeMode.dark => 'Low-glare Dark mode for night & power outages',
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -24,9 +32,81 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
+                  'Display Theme',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  themeHint,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: p.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    (ThemeMode.system, 'System'),
+                    (ThemeMode.light, 'Light'),
+                    (ThemeMode.dark, 'Dark'),
+                  ].map((entry) {
+                    final mode = entry.$1;
+                    final label = entry.$2;
+                    final selected = themeMode == mode;
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: mode == ThemeMode.dark ? 0 : 10,
+                        ),
+                        child: FilledButton(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            repo.setThemeMode(mode);
+                          },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 58),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            backgroundColor:
+                                selected ? p.primary : p.scaffoldBg,
+                            foregroundColor:
+                                selected ? Colors.white : p.textPrimary,
+                            side: selected
+                                ? BorderSide.none
+                                : BorderSide(color: p.borderSubtle, width: 1.5),
+                          ),
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   'SOS Cancel Timer',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -42,12 +122,13 @@ class SettingsScreen extends StatelessWidget {
                           },
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(0, 58),
-                            backgroundColor: selected
-                                ? AppColors.primaryBlue
-                                : const Color(0xFFF1F5F9),
-                            foregroundColor: selected
-                                ? Colors.white
-                                : AppColors.textPrimary,
+                            backgroundColor:
+                                selected ? p.primary : p.scaffoldBg,
+                            foregroundColor:
+                                selected ? Colors.white : p.textPrimary,
+                            side: selected
+                                ? BorderSide.none
+                                : BorderSide(color: p.borderSubtle, width: 1.5),
                           ),
                           child: Text(
                             '$sec sec',
@@ -71,13 +152,17 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
+                  title: Text(
                     'Loud Siren on SOS',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: p.textPrimary,
+                    ),
                   ),
-                  subtitle: const Text(
-                    'Sounds alarm when SOS starts',
-                    style: TextStyle(fontSize: 16),
+                  subtitle: Text(
+                    'Sounds alarm after countdown ends',
+                    style: TextStyle(fontSize: 16, color: p.textSecondary),
                   ),
                   value: settings.sirenEnabled,
                   onChanged: repo.setSirenEnabled,
@@ -99,12 +184,9 @@ class SettingsScreen extends StatelessWidget {
                   },
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 56),
-                    backgroundColor: AppColors.amberBg,
-                    foregroundColor: AppColors.amberText,
-                    side: const BorderSide(
-                      color: AppColors.amberBorder,
-                      width: 2,
-                    ),
+                    backgroundColor: p.amberBg,
+                    foregroundColor: p.amberText,
+                    side: BorderSide(color: p.amberBorder, width: 2),
                   ),
                   icon: Icon(
                     sos.isSirenPlaying
@@ -124,9 +206,13 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'After SOS Timer Ends',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SelectableOptionCard(

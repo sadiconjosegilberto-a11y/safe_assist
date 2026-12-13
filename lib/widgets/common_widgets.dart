@@ -11,6 +11,7 @@ void showActionSnackBar(
   String? actionLabel,
   VoidCallback? onAction,
 }) {
+  final p = AppPalette.of(context);
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
   final snackAction = (actionLabel != null && onAction != null)
@@ -31,11 +32,16 @@ void showActionSnackBar(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
+          backgroundColor: p.textPrimary,
           duration: const Duration(seconds: 3),
           content: Text(
             successMessage,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: p.cardBg,
+            ),
           ),
           action: snackAction,
         ),
@@ -49,12 +55,16 @@ void showActionSnackBar(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          backgroundColor: AppColors.sosRedDark,
+          backgroundColor: p.sosRed,
           duration: const Duration(seconds: 3),
           content: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
           action: snackAction,
         ),
@@ -80,6 +90,7 @@ class GpsToggleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final isLoading = includeGps && locationResult is LocationLoading;
     final isAvailable = includeGps && locationResult is LocationAvailable;
     final isUnavailable = locationResult is LocationUnavailable;
@@ -91,16 +102,20 @@ class GpsToggleCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.my_location_rounded,
-                color: AppColors.primaryBlue,
+                color: p.primaryDark,
                 size: 24,
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Include GPS Location',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
                 ),
               ),
               Switch(
@@ -114,22 +129,22 @@ class GpsToggleCard extends StatelessWidget {
           ),
           if (isLoading) ...[
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Finding GPS...',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: p.textSecondary,
               ),
             ),
           ] else if (isAvailable) ...[
             const SizedBox(height: 6),
             Text(
               (locationResult as LocationAvailable).toPlainText(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primaryBlue,
+                color: p.primaryDark,
               ),
             ),
           ] else if (isUnavailable) ...[
@@ -139,10 +154,10 @@ class GpsToggleCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     (locationResult as LocationUnavailable).reason,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.amberDark,
+                      fontWeight: FontWeight.w700,
+                      color: p.amberText,
                     ),
                   ),
                 ),
@@ -161,18 +176,18 @@ class GpsToggleCard extends StatelessWidget {
             ),
           ] else ...[
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Turn on to attach live coordinates.',
-              style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 15, color: p.textSecondary),
             ),
           ],
           if (fallbackAddress != null && fallbackAddress!.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               'Address: $fallbackAddress',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
-                color: AppColors.textSecondary,
+                color: p.textSecondary,
               ),
             ),
           ],
@@ -189,29 +204,30 @@ class NotSentWarningBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.sosBannerBg,
+        color: p.sosBannerBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.sosBannerBorder, width: 2),
+        border: Border.all(color: p.sosBannerBorder, width: 2),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.info_outline_rounded,
-            color: AppColors.sosRedDark,
+            color: p.sosBannerText,
             size: 28,
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppColors.sosRedDark,
+                fontWeight: FontWeight.w800,
+                color: p.sosBannerText,
                 height: 1.3,
               ),
             ),
@@ -238,14 +254,15 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? AppColors.surfaceWhite,
+        color: color ?? p.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: borderColor ?? AppColors.borderSubtle,
+          color: borderColor ?? p.borderSubtle,
           width: 1.5,
         ),
       ),
@@ -272,8 +289,9 @@ class SelectableOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Material(
-      color: selected ? AppColors.primaryBlueLight : AppColors.surfaceWhite,
+      color: selected ? p.primarySoftBg : p.cardBg,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: () {
@@ -287,7 +305,7 @@ class SelectableOptionCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? AppColors.primaryBlue : AppColors.borderSubtle,
+              color: selected ? p.primarySoftBorder : p.borderSubtle,
               width: selected ? 2.5 : 1.5,
             ),
           ),
@@ -297,9 +315,7 @@ class SelectableOptionCard extends StatelessWidget {
                 Icon(
                   icon,
                   size: 26,
-                  color: selected
-                      ? AppColors.primaryBlue
-                      : AppColors.textSecondary,
+                  color: selected ? p.primaryDark : p.textSecondary,
                 ),
                 const SizedBox(width: 14),
               ],
@@ -313,18 +329,16 @@ class SelectableOptionCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: selected
-                            ? AppColors.primaryBlueDark
-                            : AppColors.textPrimary,
+                        color: selected ? p.primaryDark : p.textPrimary,
                       ),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
-                          color: AppColors.textSecondary,
+                          color: p.textSecondary,
                         ),
                       ),
                     ],
@@ -337,8 +351,7 @@ class SelectableOptionCard extends StatelessWidget {
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
                 size: 28,
-                color:
-                    selected ? AppColors.primaryBlue : AppColors.textMuted,
+                color: selected ? p.primaryDark : p.textMuted,
               ),
             ],
           ),

@@ -11,6 +11,7 @@ class SosCountdownScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final sos = context.watch<SosProvider>();
     final repo = context.watch<SafeAssistRepository>();
     final profile = repo.userProfile;
@@ -28,10 +29,10 @@ class SosCountdownScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text(
+          title: Text(
             'SOS Starting',
             style: TextStyle(
-              color: AppColors.sosRedDark,
+              color: p.sosBannerText,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -57,8 +58,8 @@ class SosCountdownScreen extends StatelessWidget {
                         child: CircularProgressIndicator(
                           value: progress,
                           strokeWidth: 12,
-                          backgroundColor: AppColors.sosRedHalo,
-                          color: AppColors.sosRedDark,
+                          backgroundColor: p.sosRedHalo,
+                          color: p.sosRed,
                         ),
                       ),
                       Column(
@@ -66,21 +67,21 @@ class SosCountdownScreen extends StatelessWidget {
                         children: [
                           Text(
                             '${sos.remainingSeconds}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 76,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.sosRedDark,
+                              color: p.sosBannerText,
                               height: 1.0,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'SECONDS',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.8,
-                              color: AppColors.textSecondary,
+                              color: p.textSecondary,
                             ),
                           ),
                         ],
@@ -93,9 +94,9 @@ class SosCountdownScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on_rounded,
-                        color: AppColors.primaryBlue,
+                        color: p.primaryDark,
                         size: 26,
                       ),
                       const SizedBox(width: 10),
@@ -104,9 +105,10 @@ class SosCountdownScreen extends StatelessWidget {
                           caregiver
                               ? 'Location: GPS (Someone else)'
                               : profile.formattedLocation(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
+                            color: p.textPrimary,
                           ),
                         ),
                       ),
@@ -122,7 +124,9 @@ class SosCountdownScreen extends StatelessWidget {
                   },
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(double.infinity, 74),
-                    backgroundColor: AppColors.cancelDark,
+                    backgroundColor: p.cancelBg,
+                    foregroundColor: p.cancelText,
+                    side: BorderSide(color: p.borderSubtle, width: 1.5),
                   ),
                   child: const Text(
                     'CANCEL SOS',

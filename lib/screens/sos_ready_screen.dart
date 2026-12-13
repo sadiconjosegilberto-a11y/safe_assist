@@ -41,6 +41,7 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final sos = context.watch<SosProvider>();
     final repo = context.watch<SafeAssistRepository>();
     final profile = repo.userProfile;
@@ -69,17 +70,17 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
           if (sos.isSirenPlaying) ...[
             const SizedBox(height: 14),
             SectionCard(
-              color: AppColors.amberBg,
-              borderColor: AppColors.amberBorder,
+              color: p.amberBg,
+              borderColor: p.amberBorder,
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Siren Playing',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.amberText,
+                        color: p.amberText,
                       ),
                     ),
                   ),
@@ -90,7 +91,7 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
                     },
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(124, 52),
-                      backgroundColor: AppColors.amberDark,
+                      backgroundColor: p.amberAction,
                     ),
                     child: const Text('Stop Siren'),
                   ),
@@ -135,10 +136,10 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 60),
               ),
-              icon: const Icon(
+              icon: Icon(
                 Icons.sms_outlined,
                 size: 24,
-                color: AppColors.primaryBlue,
+                color: p.primaryDark,
               ),
               label: Text('Text ${primaryContact.name}'),
             ),
@@ -158,7 +159,7 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
             },
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 64),
-              backgroundColor: AppColors.sosRedDark,
+              backgroundColor: p.sosRed,
             ),
             icon: const Icon(Icons.call_rounded, size: 28),
             label: const Text('Call MDRRMO'),
@@ -195,22 +196,30 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Message Preview',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.bgLight,
+                    color: p.subtleBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.dividerLight),
+                    border: Border.all(color: p.borderSubtle, width: 1.5),
                   ),
                   child: SelectableText(
                     sos.formattedSosMessage,
-                    style: const TextStyle(fontSize: 17, height: 1.45),
+                    style: TextStyle(
+                      fontSize: 17,
+                      height: 1.45,
+                      color: p.textPrimary,
+                    ),
                   ),
                 ),
               ],

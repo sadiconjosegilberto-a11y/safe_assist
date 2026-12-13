@@ -53,6 +53,7 @@ class _ReviewShareScreenState extends State<ReviewShareScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final prep = context.watch<PrepareEmergencyProvider>();
     final repo = context.watch<SafeAssistRepository>();
     final report = prep.report;
@@ -122,12 +123,13 @@ class _ReviewShareScreenState extends State<ReviewShareScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Report Summary',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
                         ),
                       ),
                     ),
@@ -212,10 +214,10 @@ class _ReviewShareScreenState extends State<ReviewShareScreen> {
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 62),
             ),
-            icon: const Icon(
+            icon: Icon(
               Icons.call_rounded,
               size: 26,
-              color: AppColors.primaryBlue,
+              color: p.primaryDark,
             ),
             label: Text('Call MDRRMO (${repo.appSettings.mdrrmoHotline})'),
           ),
@@ -233,6 +235,7 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -242,10 +245,10 @@ class _SummaryRow extends StatelessWidget {
             width: 112,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+                color: p.textSecondary,
               ),
             ),
           ),
@@ -253,9 +256,10 @@ class _SummaryRow extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
+                color: p.textPrimary,
               ),
             ),
           ),

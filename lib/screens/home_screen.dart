@@ -36,6 +36,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final repo = context.watch<SafeAssistRepository>();
     final settings = repo.appSettings;
     final profile = repo.userProfile;
@@ -72,7 +73,7 @@ class HomeScreen extends StatelessWidget {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.primaryBlue,
+                              color: p.primary,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(
@@ -82,13 +83,13 @@ class HomeScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'SafeAssist',
                               style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.textPrimary,
+                                color: p.textPrimary,
                               ),
                             ),
                           ),
@@ -98,24 +99,28 @@ class HomeScreen extends StatelessWidget {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDCFCE7),
+                              color: p.offlineBg,
                               borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: p.offlineBorder,
+                                width: 1.5,
+                              ),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.circle,
                                   size: 10,
-                                  color: Color(0xFF15803D),
+                                  color: p.offlineText,
                                 ),
-                                SizedBox(width: 6),
+                                const SizedBox(width: 6),
                                 Text(
                                   'Offline',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
-                                    color: Color(0xFF166534),
+                                    color: p.offlineText,
                                   ),
                                 ),
                               ],
@@ -127,10 +132,10 @@ class HomeScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceWhite,
+                          color: p.cardBg,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: AppColors.borderSubtle,
+                            color: p.borderSubtle,
                             width: 1.5,
                           ),
                         ),
@@ -158,10 +163,10 @@ class HomeScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.location_on_rounded,
                             size: 18,
-                            color: AppColors.primaryBlue,
+                            color: p.primaryDark,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
@@ -169,10 +174,10 @@ class HomeScreen extends StatelessWidget {
                               caregiver ? 'Using current GPS' : savedPlace,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
+                                color: p.textSecondary,
                               ),
                             ),
                           ),
@@ -194,19 +199,18 @@ class HomeScreen extends StatelessWidget {
                             child: Container(
                               width: 204,
                               height: 204,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.sosRedHalo,
+                                color: p.sosRedHalo,
                               ),
                               padding: const EdgeInsets.all(15),
                               child: Container(
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppColors.sosRedDark,
+                                  color: p.sosRed,
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppColors.sosRedDark
-                                          .withValues(alpha: 0.32),
+                                      color: p.sosRed.withValues(alpha: 0.35),
                                       blurRadius: 16,
                                       offset: const Offset(0, 6),
                                     ),
@@ -243,10 +247,10 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           '${settings.sosCountdownSeconds}s cancel timer',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                            color: p.textSecondary,
                           ),
                         ),
                       ],
@@ -282,7 +286,7 @@ class HomeScreen extends StatelessWidget {
                               title: 'MDRRMO',
                               subtitle: 'Call Hotline',
                               icon: Icons.call_rounded,
-                              accentColor: AppColors.primaryBlue,
+                              accentColor: p.primaryDark,
                               onTap: () async {
                                 HapticFeedback.selectionClick();
                                 final res =
@@ -301,7 +305,7 @@ class HomeScreen extends StatelessWidget {
                               title: 'Messenger',
                               subtitle: 'MDRRMO Chat',
                               icon: Icons.chat_bubble_rounded,
-                              accentColor: const Color(0xFF0284C7),
+                              accentColor: p.messengerAccent,
                               onTap: () async {
                                 HapticFeedback.selectionClick();
                                 final sosDraft = EmergencyMessageFormatter
@@ -335,8 +339,8 @@ class HomeScreen extends StatelessWidget {
                                   : 'Not assigned',
                               icon: Icons.people_rounded,
                               accentColor: hasTrustedContact
-                                  ? const Color(0xFF15803D)
-                                  : AppColors.textMuted,
+                                  ? p.trustedAccent
+                                  : p.textMuted,
                               onTap: () async {
                                 if (!hasTrustedContact) {
                                   HapticFeedback.heavyImpact();
@@ -386,8 +390,9 @@ class _ModePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Material(
-      color: selected ? AppColors.primaryBlue : Colors.transparent,
+      color: selected ? p.primary : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () {
@@ -403,7 +408,7 @@ class _ModePill extends StatelessWidget {
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w800,
-              color: selected ? Colors.white : AppColors.textPrimary,
+              color: selected ? Colors.white : p.textPrimary,
             ),
           ),
         ),
@@ -429,8 +434,9 @@ class _QuickAccessCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     return Material(
-      color: AppColors.surfaceWhite,
+      color: p.cardBg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -440,7 +446,7 @@ class _QuickAccessCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.borderSubtle, width: 1.5),
+            border: Border.all(color: p.borderSubtle, width: 1.5),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -451,10 +457,10 @@ class _QuickAccessCard extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: p.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -462,10 +468,10 @@ class _QuickAccessCard extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                  color: p.textSecondary,
                 ),
               ),
             ],

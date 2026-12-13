@@ -1,3 +1,4 @@
+import '../services/communication_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -9,13 +10,27 @@ import '../utils/maramag_address_data.dart';
 import '../widgets/common_widgets.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool isInitialSetup;
+
+  const ProfileScreen({this.isInitialSetup = false, super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  Future<void> _skipInitialSetup() async {
+    HapticFeedback.selectionClick();
+    final repo = context.read<SafeAssistRepository>();
+    await repo.saveUserProfile(repo.userProfile);
+    if (mounted) {
+      showActionSnackBar(
+        context,
+        const ActionSuccess(),
+        successMessage: 'Setup skipped. You can update your info anytime in Profile.',
+      );
+    }
+  }
   late final TextEditingController _nameCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _streetCtrl;
@@ -93,11 +108,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final puroks = MaramagAddressData.puroksForBarangay(_barangay);
     if (!puroks.contains(_purok)) _purok = puroks.first;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Info')),
+      appBar: AppBar(
+        actions: [
+          if (widget.isInitialSetup)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton(
+                onPressed: _skipInitialSetup,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(76, 48),
+                ),
+                child: Text('Skip'),
+              ),
+            ),
+        ],title: Text('My Info')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
@@ -105,44 +134,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Name & Phone',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextField(
                   controller: _nameCtrl,
-                  style: const TextStyle(fontSize: 18),
-                  decoration: const InputDecoration(labelText: 'Full Name'),
+                  style: TextStyle(fontSize: 18),
+                  decoration: InputDecoration(labelText: 'Full Name'),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(fontSize: 18),
-                  decoration: const InputDecoration(labelText: 'Mobile Number'),
+                  style: TextStyle(fontSize: 18),
+                  decoration: InputDecoration(labelText: 'Mobile Number'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Home Address',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 DropdownButtonFormField<String>(
+            dropdownColor: p.cardBg,
                   value: _barangay,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
-                    color: AppColors.textPrimary,
+                    color: p.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
-                  decoration: const InputDecoration(labelText: 'Barangay'),
+                  decoration: InputDecoration(labelText: 'Barangay'),
                   items: MaramagAddressData.barangays
                       .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                       .toList(),
@@ -150,15 +180,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (val != null) setState(() => _barangay = val);
                   },
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 DropdownButtonFormField<String>(
+            dropdownColor: p.cardBg,
                   value: _purok,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
-                    color: AppColors.textPrimary,
+                    color: p.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
-                  decoration: const InputDecoration(labelText: 'Purok'),
+                  decoration: InputDecoration(labelText: 'Purok'),
                   items: puroks
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                       .toList(),
@@ -166,33 +197,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (val != null) setState(() => _purok = val);
                   },
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextField(
                   controller: _streetCtrl,
-                  style: const TextStyle(fontSize: 18),
+                  style: TextStyle(fontSize: 18),
                   decoration:
-                      const InputDecoration(labelText: 'Street / House'),
+                      InputDecoration(labelText: 'Street / House'),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextField(
                   controller: _landmarkCtrl,
-                  style: const TextStyle(fontSize: 18),
+                  style: TextStyle(fontSize: 18),
                   decoration:
-                      const InputDecoration(labelText: 'Nearest Landmark'),
+                      InputDecoration(labelText: 'Nearest Landmark'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Support Needed',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 ...MobilityProfile.values.map(
                   (m) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -204,26 +235,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 TextField(
                   controller: _notesCtrl,
                   maxLength: 120,
-                  style: const TextStyle(fontSize: 18),
-                  decoration: const InputDecoration(
+                  style: TextStyle(fontSize: 18),
+                  decoration: InputDecoration(
                     labelText: 'Special Notes (Optional)',
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
           FilledButton(
             onPressed: _save,
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 64),
             ),
-            child: const Text('Save Info'),
+            child: Text('Save Info'),
           ),
+          if (widget.isInitialSetup) ...[
+            SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _skipInitialSetup,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 56),
+              ),
+              child: Text('Skip for Now'),
+            ),
+          ],
         ],
       ),
     );

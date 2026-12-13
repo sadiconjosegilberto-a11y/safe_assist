@@ -51,12 +51,15 @@ class SafeAssistApp extends StatelessWidget {
       (r) => r.appSettings.hasCompletedSetup,
     );
 
-    return MaterialApp(
+    return Consumer<SafeAssistRepository>(
+        builder: (context, repo, _) => MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: repo.themeMode,
       title: 'SafeAssist',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.accessibleTheme,
       home: hasCompletedSetup ? const MainShellScreen() : const SetupScreen(),
-    );
+    ));
   }
 }
 

@@ -56,6 +56,7 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final prep = context.watch<PrepareEmergencyProvider>();
     final report = prep.report;
 
@@ -90,9 +91,13 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
         children: [
-          const Text(
+          Text(
             '1. Who needs help?',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: p.textPrimary,
+            ),
           ),
           const SizedBox(height: 10),
           ...WhoNeedsHelp.values.map(
@@ -113,7 +118,7 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
             TextField(
               controller: _personNameCtrl,
               onChanged: prep.setPersonName,
-              style: const TextStyle(fontSize: 18),
+              style: TextStyle(fontSize: 18, color: p.textPrimary),
               decoration: const InputDecoration(
                 labelText: 'Person Name (Optional)',
               ),
@@ -123,10 +128,14 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   '2. Where?',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
                 ),
               ),
               TextButton(
@@ -160,9 +169,10 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: selectedBarangay,
-            style: const TextStyle(
+            dropdownColor: p.cardBg,
+            style: TextStyle(
               fontSize: 18,
-              color: AppColors.textPrimary,
+              color: p.textPrimary,
               fontWeight: FontWeight.w600,
             ),
             decoration: const InputDecoration(labelText: 'Barangay'),
@@ -174,14 +184,15 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: selectedPurok,
-            style: const TextStyle(
+            dropdownColor: p.cardBg,
+            style: TextStyle(
               fontSize: 18,
-              color: AppColors.textPrimary,
+              color: p.textPrimary,
               fontWeight: FontWeight.w600,
             ),
             decoration: const InputDecoration(labelText: 'Purok'),
             items: puroks
-                .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                .map((purok) => DropdownMenuItem(value: purok, child: Text(purok)))
                 .toList(),
             onChanged: (val) => prep.setPurok(val ?? ''),
           ),
@@ -189,21 +200,25 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           TextField(
             controller: _streetCtrl,
             onChanged: prep.setStreet,
-            style: const TextStyle(fontSize: 18),
+            style: TextStyle(fontSize: 18, color: p.textPrimary),
             decoration: const InputDecoration(labelText: 'Street / House'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _landmarkCtrl,
             onChanged: prep.setLandmark,
-            style: const TextStyle(fontSize: 18),
+            style: TextStyle(fontSize: 18, color: p.textPrimary),
             decoration: const InputDecoration(labelText: 'Nearest Landmark'),
           ),
 
           const SizedBox(height: 22),
-          const Text(
+          Text(
             '3. What happened?',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: p.textPrimary,
+            ),
           ),
           const SizedBox(height: 10),
           ...IncidentType.values.map(
@@ -218,9 +233,13 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           ),
 
           const SizedBox(height: 20),
-          const Text(
+          Text(
             '4. Help needed',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: p.textPrimary,
+            ),
           ),
           const SizedBox(height: 10),
           ...AssistanceNeed.values.map(
@@ -240,7 +259,7 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
             maxLength: 120,
             maxLines: 2,
             onChanged: prep.setExtraDetails,
-            style: const TextStyle(fontSize: 18),
+            style: TextStyle(fontSize: 18, color: p.textPrimary),
             decoration: const InputDecoration(
               labelText: 'Extra Notes (Optional)',
               hintText: 'e.g. Uses wheelchair',

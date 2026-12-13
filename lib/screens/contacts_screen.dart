@@ -24,10 +24,7 @@ class ContactsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(
-            existing == null ? 'Add Contact' : 'Edit Contact',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-          ),
+          title: Text(existing == null ? 'Add Contact' : 'Edit Contact'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -128,6 +125,7 @@ class ContactsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final repo = context.watch<SafeAssistRepository>();
     final hotline = repo.appSettings.mdrrmoHotline;
     final contacts = repo.emergencyContacts;
@@ -138,26 +136,26 @@ class ContactsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
           SectionCard(
-            color: AppColors.primaryBlueLight,
-            borderColor: const Color(0xFF93C5FD),
+            color: p.primarySoftBg,
+            borderColor: p.primarySoftBorder,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'MDRRMO Maramag',
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primaryBlueDark,
+                    color: p.primaryDark,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   hotline,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.textPrimary,
+                    color: p.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -224,10 +222,14 @@ class ContactsScreen extends StatelessWidget {
           const SizedBox(height: 22),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Trusted Contacts',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
+                  ),
                 ),
               ),
               FilledButton.icon(
@@ -243,10 +245,10 @@ class ContactsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (contacts.isEmpty)
-            const SectionCard(
+            SectionCard(
               child: Text(
                 'No contacts added yet. Tap Add to save family or your BHW.',
-                style: TextStyle(fontSize: 17, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 17, color: p.textSecondary),
               ),
             )
           else
@@ -268,9 +270,10 @@ class ContactsScreen extends StatelessWidget {
                                     Flexible(
                                       child: Text(
                                         c.name,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 19,
                                           fontWeight: FontWeight.w800,
+                                          color: p.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -282,16 +285,19 @@ class ContactsScreen extends StatelessWidget {
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.primaryBlueLight,
+                                          color: p.primarySoftBg,
                                           borderRadius:
                                               BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: p.primarySoftBorder,
+                                          ),
                                         ),
-                                        child: const Text(
+                                        child: Text(
                                           'Primary',
                                           style: TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
-                                            color: AppColors.primaryBlueDark,
+                                            color: p.primaryDark,
                                           ),
                                         ),
                                       ),
@@ -301,9 +307,9 @@ class ContactsScreen extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   '${c.relationshipOrRole} • ${c.phoneNumber}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
-                                    color: AppColors.textSecondary,
+                                    color: p.textSecondary,
                                   ),
                                 ),
                               ],
@@ -331,7 +337,10 @@ class ContactsScreen extends StatelessWidget {
                                   }
                                 }
                               },
-                              icon: const Icon(Icons.star_outline_rounded),
+                              icon: Icon(
+                                Icons.star_outline_rounded,
+                                color: p.textSecondary,
+                              ),
                             ),
                           IconButton(
                             tooltip: 'Edit',
@@ -342,7 +351,7 @@ class ContactsScreen extends StatelessWidget {
                             ),
                             onPressed: () =>
                                 _showContactDialog(context, existing: c),
-                            icon: const Icon(Icons.edit_rounded),
+                            icon: Icon(Icons.edit_rounded, color: p.textPrimary),
                           ),
                           IconButton(
                             tooltip: 'Delete',
@@ -365,9 +374,9 @@ class ContactsScreen extends StatelessWidget {
                                 }
                               }
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.delete_outline_rounded,
-                              color: AppColors.sosRedDark,
+                              color: p.sosBannerText,
                             ),
                           ),
                         ],

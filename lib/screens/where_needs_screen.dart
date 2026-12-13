@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../models/app_settings.dart';
 import '../models/enums.dart';
 import '../providers/prepare_emergency_provider.dart';
+import '../services/communication_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/maramag_address_data.dart';
 import '../widgets/common_widgets.dart';
@@ -21,11 +24,14 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
   late final TextEditingController _streetCtrl;
   late final TextEditingController _landmarkCtrl;
   late final TextEditingController _extraCtrl;
+  int _lastHandledGpsErrorId = 0;
 
   @override
   void initState() {
     super.initState();
-    final report = context.read<PrepareEmergencyProvider>().report;
+    final prep = context.read<PrepareEmergencyProvider>();
+    final report = prep.report;
+    _lastHandledGpsErrorId = prep.gpsErrorEventId;
     _personNameCtrl = TextEditingController(text: report.personName);
     _streetCtrl = TextEditingController(text: report.street);
     _landmarkCtrl = TextEditingController(text: report.landmark);
@@ -41,99 +47,91 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
     super.dispose();
   }
 
+  void _syncControllersFromReport(PrepareEmergencyProvider prep) {
+    _personNameCtrl.text = prep.report.personName;
+    _streetCtrl.text = prep.report.street;
+    _landmarkCtrl.text = prep.report.landmark;
+    _extraCtrl.text = prep.report.extraDetails;
+  }
+
   @override
   Widget build(BuildContext context) {
     final prep = context.watch<PrepareEmergencyProvider>();
     final report = prep.report;
+
+    if (prep.gpsErrorEventId != _lastHandledGpsErrorId) {
+      _lastHandledGpsErrorId = prep.gpsErrorEventId;
+      final loc = prep.locationResult;
+      if (loc is LocationUnavailable) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            showActionSnackBar(context, ActionError(loc.reason));
+          }
+        });
+      }
+    }
+
     final barangays = MaramagAddressData.barangays;
     final selectedBarangay =
         barangays.contains(report.barangay) ? report.barangay : null;
     final puroks = selectedBarangay != null
         ? MaramagAddressData.puroksForBarangay(selectedBarangay)
         : <String>[];
-    final selectedPurok =
-        puroks.contains(report.purok) ? report.purok : null;
+    final selectedPurok = puroks.contains(report.purok) ? report.purok : null;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'STEP 1 OF 2',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryBlue,
-              ),
-            ),
-            Text('Where & Needs', style: TextStyle(fontSize: 18)),
-          ],
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text('1/2',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
-        ],
+        title: const Text('Prepare Report (1/2)'),
         bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(4),
-          child: LinearProgressIndicator(value: 0.5),
+          preferredSize: Size.fromHeight(5),
+          child: LinearProgressIndicator(value: 0.5, minHeight: 5),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
         children: [
           const Text(
-            'Tell us what happened',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            '1. Who needs help?',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
-          const Text(
-            'Choose what applies. Keep details short and clear.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 16),
-          const Text('Who needs help? *',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: WhoNeedsHelp.values.map((who) {
-              return ChoiceChip(
-                label: Text(who.label),
+          const SizedBox(height: 10),
+          ...WhoNeedsHelp.values.map(
+            (who) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SelectableOptionCard(
+                title: who.label,
                 selected: report.whoNeedsHelp == who,
-                onSelected: (_) {
+                onTap: () {
                   prep.setWhoNeedsHelp(who);
-                  _personNameCtrl.text = prep.report.personName;
+                  _syncControllersFromReport(prep);
                 },
-              );
-            }).toList(),
+              ),
+            ),
           ),
           if (report.whoNeedsHelp != WhoNeedsHelp.me) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
             TextField(
               controller: _personNameCtrl,
               onChanged: prep.setPersonName,
+              style: const TextStyle(fontSize: 18),
               decoration: const InputDecoration(
                 labelText: 'Person Name (Optional)',
-                border: OutlineInputBorder(),
               ),
             ),
           ],
-          const SizedBox(height: 18),
+
+          const SizedBox(height: 20),
           Row(
             children: [
               const Expanded(
-                child: Text('Where is the emergency? *',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                child: Text(
+                  '2. Where?',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
               ),
               TextButton(
                 onPressed: () {
+                  HapticFeedback.selectionClick();
                   prep.setBarangay('');
                   prep.setPurok('');
                   _streetCtrl.clear();
@@ -141,114 +139,117 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
                   prep.setStreet('');
                   prep.setLandmark('');
                 },
-                child: const Text("I'm not sure"),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(110, 48),
+                  textStyle: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                child: const Text('Clear Place'),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+          GpsToggleCard(
+            includeGps: prep.includeGps,
+            locationResult: prep.locationResult,
+            onToggle: prep.toggleIncludeGps,
+            onRetry: prep.refreshLocation,
+          ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: selectedBarangay,
-            decoration: const InputDecoration(
-              labelText: 'Barangay',
-              border: OutlineInputBorder(),
+            style: const TextStyle(
+              fontSize: 18,
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
             ),
+            decoration: const InputDecoration(labelText: 'Barangay'),
             items: barangays
                 .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                 .toList(),
             onChanged: (val) => prep.setBarangay(val ?? ''),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: selectedPurok,
-            decoration: const InputDecoration(
-              labelText: 'Purok (Optional)',
-              border: OutlineInputBorder(),
+            style: const TextStyle(
+              fontSize: 18,
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
             ),
+            decoration: const InputDecoration(labelText: 'Purok'),
             items: puroks
                 .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                 .toList(),
             onChanged: (val) => prep.setPurok(val ?? ''),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextField(
             controller: _streetCtrl,
             onChanged: prep.setStreet,
-            decoration: const InputDecoration(
-              labelText: 'Street / Household Details (Optional)',
-              border: OutlineInputBorder(),
-            ),
+            style: const TextStyle(fontSize: 18),
+            decoration: const InputDecoration(labelText: 'Street / House'),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           TextField(
             controller: _landmarkCtrl,
             onChanged: prep.setLandmark,
-            decoration: const InputDecoration(
-              labelText: 'Nearest Landmark (Optional)',
-              hintText: 'e.g., Near Barangay Chapel or Sari-Sari Store',
-              border: OutlineInputBorder(),
+            style: const TextStyle(fontSize: 18),
+            decoration: const InputDecoration(labelText: 'Nearest Landmark'),
+          ),
+
+          const SizedBox(height: 22),
+          const Text(
+            '3. What happened?',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          ...IncidentType.values.map(
+            (type) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SelectableOptionCard(
+                title: type.label,
+                selected: report.incidentType == type,
+                onTap: () => prep.setIncidentType(type),
+              ),
             ),
           ),
-          const SizedBox(height: 18),
-          const Text('What happened? *',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          ...IncidentType.values.map((type) {
-            final selected = report.incidentType == type;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: SectionCard(
-                padding: EdgeInsets.zero,
-                color: selected
-                    ? AppColors.primaryBlueLight
-                    : AppColors.surfaceWhite,
-                borderColor:
-                    selected ? AppColors.primaryBlue : AppColors.borderSubtle,
-                child: RadioListTile<IncidentType>(
-                  title: Text(
-                    type.label,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  value: type,
-                  groupValue: report.incidentType,
-                  onChanged: (val) {
-                    if (val != null) prep.setIncidentType(val);
-                  },
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 12),
-          const Text('Assistance Needs (Select all that apply)',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: AssistanceNeed.values.map((need) {
-              return FilterChip(
-                label: Text(need.label),
-                selected: report.assistanceNeeds.contains(need),
-                onSelected: (_) => prep.toggleAssistanceNeed(need),
-              );
-            }).toList(),
+
+          const SizedBox(height: 20),
+          const Text(
+            '4. Help needed',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: 18),
-          const Text('Extra details (Optional)',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          ...AssistanceNeed.values.map(
+            (need) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SelectableOptionCard(
+                title: need.label,
+                selected: report.assistanceNeeds.contains(need),
+                onTap: () => prep.toggleAssistanceNeed(need),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
           TextField(
             controller: _extraCtrl,
             maxLength: 120,
             maxLines: 2,
             onChanged: prep.setExtraDetails,
+            style: const TextStyle(fontSize: 18),
             decoration: const InputDecoration(
-              hintText: 'e.g., Uses crutches; needs safe transfer',
-              border: OutlineInputBorder(),
+              labelText: 'Extra Notes (Optional)',
+              hintText: 'e.g. Uses wheelchair',
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           FilledButton(
             onPressed: () {
+              HapticFeedback.selectionClick();
               if (widget.returnToReviewOnSave) {
                 Navigator.of(context).pop();
               } else {
@@ -257,18 +258,13 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
                 );
               }
             },
-            child: Text(widget.returnToReviewOnSave
-                ? 'Save & Return to Review'
-                : 'Review details  >'),
-          ),
-          const SizedBox(height: 8),
-          const Center(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 64),
+            ),
             child: Text(
-              'Saved only on this device',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              widget.returnToReviewOnSave ? 'Save Changes' : 'Next: Review',
             ),
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/app_settings.dart';
 import '../providers/sos_provider.dart';
 import '../repository/safe_assist_repository.dart';
+import '../services/communication_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/common_widgets.dart';
 
@@ -14,9 +16,19 @@ class SosReadyScreen extends StatefulWidget {
 }
 
 class _SosReadyScreenState extends State<SosReadyScreen> {
+  int _lastHandledGpsErrorId = 0;
+
   @override
   void initState() {
     super.initState();
+    final sos = context.read<SosProvider>();
+    _lastHandledGpsErrorId = sos.gpsErrorEventId;
+    if (sos.locationResult is LocationUnavailable) {
+      final reason = (sos.locationResult as LocationUnavailable).reason;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showActionSnackBar(context, ActionError(reason));
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final repo = context.read<SafeAssistRepository>();
@@ -31,116 +43,31 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
   Widget build(BuildContext context) {
     final sos = context.watch<SosProvider>();
     final repo = context.watch<SafeAssistRepository>();
-    final settings = repo.appSettings;
     final profile = repo.userProfile;
-    final loc = sos.locationResult;
+    final primaryContact = sos.primaryContact;
+
+    if (sos.gpsErrorEventId != _lastHandledGpsErrorId) {
+      _lastHandledGpsErrorId = sos.gpsErrorEventId;
+      final loc = sos.locationResult;
+      if (loc is LocationUnavailable) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            showActionSnackBar(context, ActionError(loc.reason));
+          }
+        });
+      }
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('SOS Ready to Send'),
-      ),
+      appBar: AppBar(title: const Text('Send SOS')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
           const NotSentWarningBanner(
-            description:
-                'Nothing is sent automatically. Tap Send SMS or Call MDRRMO below.',
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'GPS Coordinates (Optional)',
-                        style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    if (loc is LocationAvailable)
-                      FilterChip(
-                        selected: sos.includeGps,
-                        label: Text(sos.includeGps ? 'Included' : 'Excluded'),
-                        onSelected: sos.toggleIncludeGps,
-                      )
-                    else if (loc is LocationUnavailable)
-                      TextButton.icon(
-                        onPressed: sos.refreshLocation,
-                        icon: const Icon(Icons.refresh, size: 18),
-                        label: const Text('Retry'),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                switch (loc) {
-                  LocationLoading() => const Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                        SizedBox(width: 8),
-                        Text('Detecting GPS coordinates...'),
-                      ],
-                    ),
-                  LocationAvailable() => Text(
-                      '${loc.toPlainText()} (Plain text)',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primaryBlue,
-                      ),
-                    ),
-                  LocationUnavailable(:final reason) => Text(
-                      reason,
-                      style: const TextStyle(color: AppColors.amberDark),
-                    ),
-                },
-                const SizedBox(height: 6),
-                Text(
-                  'Saved fallback: ${profile.formattedLocation()}',
-                  style: const TextStyle(
-                      fontSize: 12, color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'PRE-FILLED EMERGENCY MESSAGE',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.7,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.bgLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.dividerLight),
-                  ),
-                  child: SelectableText(
-                    sos.formattedSosMessage,
-                    style: const TextStyle(fontSize: 14, height: 1.4),
-                  ),
-                ),
-              ],
-            ),
+            description: 'Not sent yet. Tap Send SMS or Call below.',
           ),
           if (sos.isSirenPlaying) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             SectionCard(
               color: AppColors.amberBg,
               borderColor: AppColors.amberBorder,
@@ -148,17 +75,21 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
                 children: [
                   const Expanded(
                     child: Text(
-                      'Siren ringing',
+                      'Siren Playing',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.amberText,
                       ),
                     ),
                   ),
                   FilledButton(
-                    onPressed: sos.stopSiren,
+                    onPressed: () async {
+                      HapticFeedback.selectionClick();
+                      await sos.stopSiren();
+                    },
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(110, 42),
+                      minimumSize: const Size(124, 52),
                       backgroundColor: AppColors.amberDark,
                     ),
                     child: const Text('Stop Siren'),
@@ -168,68 +99,121 @@ class _SosReadyScreenState extends State<SosReadyScreen> {
             ),
           ],
           const SizedBox(height: 16),
-          FilledButton(
+          FilledButton.icon(
             onPressed: () async {
+              HapticFeedback.heavyImpact();
               final res = await sos.sendPreFilledSms();
               if (context.mounted) {
-                showActionSnackBar(context, res,
-                    successMessage: 'Opened SMS app.');
+                showActionSnackBar(
+                  context,
+                  res,
+                  successMessage: 'Opened Messages for MDRRMO.',
+                );
               }
             },
             style: FilledButton.styleFrom(
-              minimumSize: const Size(double.infinity, 62),
+              minimumSize: const Size(double.infinity, 68),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Send Pre-Filled SMS to MDRRMO'),
-                Text(
-                  "Opens your phone's SMS app (${settings.mdrrmoHotline})",
-                  style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.normal),
-                ),
-              ],
-            ),
+            icon: const Icon(Icons.sms_rounded, size: 28),
+            label: const Text('Send SOS Text (MDRRMO)'),
           ),
-          const SizedBox(height: 10),
-          FilledButton(
+          if (primaryContact != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () async {
+                HapticFeedback.selectionClick();
+                final res = await sos.sendSmsToPrimaryContact();
+                if (context.mounted) {
+                  showActionSnackBar(
+                    context,
+                    res,
+                    successMessage:
+                        'Opened Messages for ${primaryContact.name}.',
+                  );
+                }
+              },
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 60),
+              ),
+              icon: const Icon(
+                Icons.sms_outlined,
+                size: 24,
+                color: AppColors.primaryBlue,
+              ),
+              label: Text('Text ${primaryContact.name}'),
+            ),
+          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
             onPressed: () async {
+              HapticFeedback.heavyImpact();
               final res = await sos.callMdrrmo();
               if (context.mounted) {
-                showActionSnackBar(context, res,
-                    successMessage: 'Opened Phone dialer.');
+                showActionSnackBar(
+                  context,
+                  res,
+                  successMessage: 'Opened Phone dialer.',
+                );
               }
             },
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.sosRed,
+              minimumSize: const Size(double.infinity, 64),
+              backgroundColor: AppColors.sosRedDark,
             ),
-            child: const Text('Call MDRRMO Hotline'),
+            icon: const Icon(Icons.call_rounded, size: 28),
+            label: const Text('Call MDRRMO'),
           ),
-          const SizedBox(height: 10),
-          OutlinedButton(
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
             onPressed: () async {
+              HapticFeedback.selectionClick();
               final res = await sos.copySosText();
               if (context.mounted) {
                 showActionSnackBar(
                   context,
                   res,
-                  successMessage:
-                      'Emergency text copied for Messenger or relay.',
+                  successMessage: 'SOS message copied.',
                 );
               }
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textPrimary,
-              side: const BorderSide(color: AppColors.borderSubtle),
-              backgroundColor: AppColors.surfaceWhite,
+              minimumSize: const Size(double.infinity, 58),
             ),
-            child: const Text('Copy Text (For Messenger / No-Signal Relay)'),
+            icon: const Icon(Icons.copy_rounded, size: 24),
+            label: const Text('Copy Message'),
           ),
-          const SizedBox(height: 12),
-          const Center(
-            child: Text(
-              'Details stay on this device until you tap Send or Call.',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+          const SizedBox(height: 16),
+          GpsToggleCard(
+            includeGps: sos.includeGps,
+            locationResult: sos.locationResult,
+            onToggle: sos.toggleIncludeGps,
+            onRetry: sos.refreshLocation,
+            fallbackAddress: profile.formattedLocation(),
+          ),
+          const SizedBox(height: 16),
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Message Preview',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.bgLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.dividerLight),
+                  ),
+                  child: SelectableText(
+                    sos.formattedSosMessage,
+                    style: const TextStyle(fontSize: 17, height: 1.45),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

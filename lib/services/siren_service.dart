@@ -2,6 +2,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:just_audio/just_audio.dart';
+import 'communication_service.dart';
 
 class SirenService {
   final AudioPlayer _player = AudioPlayer();
@@ -23,8 +24,8 @@ class SirenService {
     _notificationsInitialized = true;
   }
 
-  Future<bool> startSiren() async {
-    if (isPlaying.value) return true;
+  Future<ActionResult> startSiren() async {
+    if (isPlaying.value) return const ActionSuccess();
     try {
       final session = await AudioSession.instance;
       await session.configure(
@@ -42,10 +43,12 @@ class SirenService {
       _player.play();
       isPlaying.value = true;
       await _showOngoingNotification();
-      return true;
+      return const ActionSuccess();
     } catch (_) {
       await stopSiren();
-      return false;
+      return const ActionError(
+        'Siren audio cannot play on this device. Check speaker volume or audio permissions.',
+      );
     }
   }
 
@@ -80,7 +83,9 @@ class SirenService {
         'Tap here to return to SafeAssist and stop the siren.',
         const NotificationDetails(android: androidDetails),
       );
-    } catch (_) {}
+    } catch (_) {
+      // Ignore notification failure if Android 13+ notification permission was declined.
+    }
   }
 
   Future<void> dispose() async {

@@ -1,36 +1,56 @@
 import 'package:flutter/foundation.dart';
+import '../models/app_settings.dart';
 import '../models/emergency_report.dart';
 import '../models/enums.dart';
 import '../repository/safe_assist_repository.dart';
 import '../services/communication_service.dart';
+import '../services/location_service.dart';
 import '../utils/emergency_message_formatter.dart';
 
 class PrepareEmergencyProvider extends ChangeNotifier {
   final SafeAssistRepository _repo;
-  late EmergencyReport _report;
+  final LocationService _locationService;
 
-  PrepareEmergencyProvider({required SafeAssistRepository repo})
-      : _repo = repo {
+  late EmergencyReport _report;
+  bool _includeGps = false;
+  LocationResult _locationResult = const LocationLoading();
+  int _gpsErrorEventId = 0;
+
+  PrepareEmergencyProvider({
+    required SafeAssistRepository repo,
+    LocationService? locationService,
+  })  : _repo = repo,
+        _locationService = locationService ?? LocationService() {
     resetFromProfile();
   }
 
   EmergencyReport get report => _report;
+  bool get includeGps => _includeGps;
+  LocationResult get locationResult => _locationResult;
+  int get gpsErrorEventId => _gpsErrorEventId;
 
   String get formattedReport => EmergencyMessageFormatter.formatPreparedReport(
         report: _report,
         profile: _repo.userProfile,
+        locationResult: _locationResult,
+        includeGps: _includeGps,
       );
+
+  List<AssistanceNeed> _profileInitialNeeds() {
+    final profile = _repo.userProfile;
+    return <AssistanceNeed>[
+      if (profile.mobilityProfile == MobilityProfile.mobility)
+        AssistanceNeed.mobilitySupport,
+      if (profile.mobilityProfile == MobilityProfile.senior)
+        AssistanceNeed.medicalCare,
+    ];
+  }
 
   void resetFromProfile() {
     final profile = _repo.userProfile;
     final caregiver = _repo.appSettings.caregiverModeEnabled;
-    final initialNeeds = <AssistanceNeed>[
-      if (!caregiver && profile.mobilityProfile == MobilityProfile.mobility)
-        AssistanceNeed.mobilitySupport,
-      if (!caregiver && profile.mobilityProfile == MobilityProfile.senior)
-        AssistanceNeed.medicalCare,
-    ];
 
+    _includeGps = caregiver;
     _report = EmergencyReport(
       whoNeedsHelp:
           caregiver ? WhoNeedsHelp.someoneElse : WhoNeedsHelp.me,
@@ -40,11 +60,14 @@ class PrepareEmergencyProvider extends ChangeNotifier {
       street: caregiver ? '' : profile.streetOrHousehold,
       landmark: caregiver ? '' : profile.landmark,
       incidentType: IncidentType.medical,
-      assistanceNeeds: initialNeeds,
+      assistanceNeeds: caregiver ? const [] : _profileInitialNeeds(),
       extraDetails: caregiver ? '' : profile.assistanceNotes,
       occurredAtMillis: DateTime.now().millisecondsSinceEpoch,
     );
     notifyListeners();
+    if (_includeGps) {
+      refreshLocation();
+    }
   }
 
   void setWhoNeedsHelp(WhoNeedsHelp who) {
@@ -53,21 +76,45 @@ class PrepareEmergencyProvider extends ChangeNotifier {
       _report = _report.copyWith(
         whoNeedsHelp: who,
         personName: profile.fullName,
-        barangay:
-            _report.barangay.isEmpty ? profile.barangay : _report.barangay,
-        purok: _report.purok.isEmpty ? profile.purok : _report.purok,
-        street: _report.street.isEmpty
-            ? profile.streetOrHousehold
-            : _report.street,
-        landmark:
-            _report.landmark.isEmpty ? profile.landmark : _report.landmark,
+        barangay: profile.barangay,
+        purok: profile.purok,
+        street: profile.streetOrHousehold,
+        landmark: profile.landmark,
+        assistanceNeeds: _profileInitialNeeds(),
+        extraDetails: profile.assistanceNotes,
       );
     } else {
+      // Never carry over the user's personal profile data for Family or Someone else
       _report = _report.copyWith(
         whoNeedsHelp: who,
-        personName:
-            _report.personName == profile.fullName ? '' : _report.personName,
+        personName: '',
+        barangay: '',
+        purok: '',
+        street: '',
+        landmark: '',
+        assistanceNeeds: const [],
+        extraDetails: '',
       );
+    }
+    notifyListeners();
+  }
+
+  Future<void> toggleIncludeGps(bool enabled) async {
+    _includeGps = enabled;
+    notifyListeners();
+    if (enabled) {
+      await refreshLocation();
+    }
+  }
+
+  Future<void> refreshLocation() async {
+    _locationResult = const LocationLoading();
+    notifyListeners();
+    final result = await _locationService.getCurrentOrLastKnownLocation();
+    _locationResult = result;
+    if (result is LocationUnavailable) {
+      _includeGps = false;
+      _gpsErrorEventId++;
     }
     notifyListeners();
   }

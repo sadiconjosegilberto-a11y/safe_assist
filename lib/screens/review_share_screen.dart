@@ -1,18 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../models/app_settings.dart';
 import '../models/enums.dart';
 import '../providers/prepare_emergency_provider.dart';
 import '../repository/safe_assist_repository.dart';
+import '../services/communication_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/date_time_utils.dart';
 import '../widgets/common_widgets.dart';
 import 'where_needs_screen.dart';
 
-class ReviewShareScreen extends StatelessWidget {
+class ReviewShareScreen extends StatefulWidget {
   const ReviewShareScreen({super.key});
 
+  @override
+  State<ReviewShareScreen> createState() => _ReviewShareScreenState();
+}
+
+class _ReviewShareScreenState extends State<ReviewShareScreen> {
+  int _lastHandledGpsErrorId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastHandledGpsErrorId =
+        context.read<PrepareEmergencyProvider>().gpsErrorEventId;
+  }
+
   Future<void> _editTimestamp(
-      BuildContext context, PrepareEmergencyProvider prep) async {
+    BuildContext context,
+    PrepareEmergencyProvider prep,
+  ) async {
     final current =
         DateTime.fromMillisecondsSinceEpoch(prep.report.occurredAtMillis);
     final date = await showDatePicker(
@@ -39,10 +58,20 @@ class ReviewShareScreen extends StatelessWidget {
     final report = prep.report;
     final profile = repo.userProfile;
 
+    if (prep.gpsErrorEventId != _lastHandledGpsErrorId) {
+      _lastHandledGpsErrorId = prep.gpsErrorEventId;
+      final loc = prep.locationResult;
+      if (loc is LocationUnavailable) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            showActionSnackBar(context, ActionError(loc.reason));
+          }
+        });
+      }
+    }
+
     final whoText = report.whoNeedsHelp == WhoNeedsHelp.me
-        ? (profile.fullName.isNotEmpty
-            ? 'Me (${profile.fullName})'
-            : 'Me (Saved Profile)')
+        ? (profile.fullName.isNotEmpty ? 'Me (${profile.fullName})' : 'Me')
         : (report.personName.isNotEmpty
             ? '${report.whoNeedsHelp.label} (${report.personName})'
             : report.whoNeedsHelp.label);
@@ -54,50 +83,39 @@ class ReviewShareScreen extends StatelessWidget {
       if (report.landmark.isNotEmpty) 'Near ${report.landmark}',
     ];
     final whereText =
-        whereParts.isEmpty ? 'Unknown / Not specified' : whereParts.join(', ');
+        whereParts.isEmpty ? 'Not specified' : whereParts.join(', ');
+
+    final loc = prep.locationResult;
+    final gpsText = (prep.includeGps && loc is LocationAvailable)
+        ? loc.toCompactText()
+        : 'Off';
 
     final needsText = report.assistanceNeeds.isEmpty
-        ? 'Not specified'
+        ? 'None selected'
         : report.assistanceNeeds.map((e) => e.label).join(', ');
 
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'STEP 2 OF 2',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryBlue,
-              ),
-            ),
-            Text('Review & Share', style: TextStyle(fontSize: 18)),
-          ],
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: Center(
-              child: Text('2/2',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
-        ],
+        title: const Text('Review Report (2/2)'),
         bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(4),
-          child: LinearProgressIndicator(value: 1.0),
+          preferredSize: Size.fromHeight(5),
+          child: LinearProgressIndicator(value: 1.0, minHeight: 5),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
         children: [
           const NotSentWarningBanner(
-            description:
-                'This is only a prepared summary. You decide how and when to share it.',
+            description: 'Not sent yet. Copy or Call below to share.',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
+          GpsToggleCard(
+            includeGps: prep.includeGps,
+            locationResult: prep.locationResult,
+            onToggle: prep.toggleIncludeGps,
+            onRetry: prep.refreshLocation,
+          ),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,24 +123,12 @@ class ReviewShareScreen extends StatelessWidget {
                 Row(
                   children: [
                     const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'EMERGENCY SUMMARY',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.7,
-                              color: AppColors.primaryBlue,
-                            ),
-                          ),
-                          Text(
-                            'Check the details',
-                            style: TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.bold),
-                          ),
-                        ],
+                      child: Text(
+                        'Report Summary',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     OutlinedButton.icon(
@@ -130,95 +136,89 @@ class ReviewShareScreen extends StatelessWidget {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const WhereNeedsScreen(
-                                returnToReviewOnSave: true),
+                              returnToReviewOnSave: true,
+                            ),
                           ),
                         );
                       },
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(88, 38),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        minimumSize: const Size(100, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
-                      icon: const Icon(Icons.edit, size: 16),
+                      icon: const Icon(Icons.edit_rounded, size: 20),
                       label: const Text('Edit'),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 _SummaryRow(label: 'Who', value: whoText),
-                const Divider(),
+                const Divider(height: 20),
                 _SummaryRow(label: 'Where', value: whereText),
-                const Divider(),
+                const Divider(height: 20),
+                _SummaryRow(label: 'GPS', value: gpsText),
+                const Divider(height: 20),
                 _SummaryRow(label: 'What', value: report.incidentType.label),
-                const Divider(),
+                const Divider(height: 20),
                 InkWell(
                   onTap: () => _editTimestamp(context, prep),
                   child: _SummaryRow(
-                    label: 'When (Tap to edit)',
+                    label: 'When (Tap)',
                     value: DateTimeUtils.formatTimestamp(
-                        report.occurredAtMillis),
+                      report.occurredAtMillis,
+                    ),
                   ),
                 ),
-                const Divider(),
-                _SummaryRow(label: 'Assistance Needs', value: needsText),
+                const Divider(height: 20),
+                _SummaryRow(label: 'Needs', value: needsText),
                 if (report.extraDetails.trim().isNotEmpty) ...[
-                  const Divider(),
-                  _SummaryRow(
-                      label: 'Extra Details', value: report.extraDetails),
+                  const Divider(height: 20),
+                  _SummaryRow(label: 'Notes', value: report.extraDetails),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          const Row(
-            children: [
-              Icon(Icons.shield_outlined,
-                  size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Your details remain on this device unless you copy or share them yourself.',
-                  style:
-                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
+          const SizedBox(height: 20),
+          FilledButton.icon(
             onPressed: () async {
+              HapticFeedback.selectionClick();
               final res = await prep.copyReportText();
               if (context.mounted) {
                 showActionSnackBar(
                   context,
                   res,
-                  successMessage:
-                      'Emergency summary copied. Paste into SMS or Messenger.',
+                  successMessage: 'Copied. Paste into SMS or Messenger.',
                 );
               }
             },
-            child: const Text('Copy Text (For SMS / Messenger)'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 64),
+            ),
+            icon: const Icon(Icons.copy_rounded, size: 26),
+            label: const Text('Copy Report Text'),
           ),
-          const SizedBox(height: 10),
-          OutlinedButton(
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
             onPressed: () async {
+              HapticFeedback.selectionClick();
               final res = await prep.callMdrrmo();
               if (context.mounted) {
-                showActionSnackBar(context, res,
-                    successMessage: 'Opened Phone dialer.');
+                showActionSnackBar(
+                  context,
+                  res,
+                  successMessage: 'Opened Phone dialer.',
+                );
               }
             },
             style: OutlinedButton.styleFrom(
-                backgroundColor: AppColors.surfaceWhite),
-            child: Text('Call MDRRMO (${repo.appSettings.mdrrmoHotline})'),
-          ),
-          const SizedBox(height: 10),
-          const Center(
-            child: Text(
-              'Verified local hotline • Source: MDRRMO Maramag Advisory',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              minimumSize: const Size(double.infinity, 62),
             ),
+            icon: const Icon(
+              Icons.call_rounded,
+              size: 26,
+              color: AppColors.primaryBlue,
+            ),
+            label: Text('Call MDRRMO (${repo.appSettings.mdrrmoHotline})'),
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );
@@ -234,23 +234,29 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 112,
             child: Text(
               label,
               style: const TextStyle(
-                  fontSize: 13, color: AppColors.textSecondary),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],

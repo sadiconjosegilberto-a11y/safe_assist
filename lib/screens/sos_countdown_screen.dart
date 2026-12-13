@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../models/enums.dart';
 import '../providers/sos_provider.dart';
 import '../repository/safe_assist_repository.dart';
 import '../theme/app_colors.dart';
@@ -15,9 +15,8 @@ class SosCountdownScreen extends StatelessWidget {
     final repo = context.watch<SafeAssistRepository>();
     final profile = repo.userProfile;
     final caregiver = repo.appSettings.caregiverModeEnabled;
-    final progress = sos.totalSeconds > 0
-        ? sos.remainingSeconds / sos.totalSeconds
-        : 0.0;
+    final progress =
+        sos.totalSeconds > 0 ? sos.remainingSeconds / sos.totalSeconds : 0.0;
 
     return PopScope(
       canPop: false,
@@ -30,175 +29,108 @@ class SosCountdownScreen extends StatelessWidget {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           title: const Text(
-            'SafeAssist — SOS Triggered',
+            'SOS Starting',
             style: TextStyle(
               color: AppColors.sosRedDark,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w900,
             ),
           ),
         ),
-        body: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              const NotSentWarningBanner(
-                description:
-                    'Preparing Emergency Request... Opens pre-filled message when timer reaches 0.',
-              ),
-              const Spacer(),
-              SizedBox(
-                width: 210,
-                height: 210,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 210,
-                      height: 210,
-                      child: CircularProgressIndicator(
-                        value: progress,
-                        strokeWidth: 10,
-                        backgroundColor: AppColors.sosRedHalo,
-                        color: AppColors.sosRed,
-                      ),
-                    ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${sos.remainingSeconds}',
-                          style: const TextStyle(
-                            fontSize: 64,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.sosRed,
-                          ),
-                        ),
-                        const Text(
-                          'seconds remaining',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+            child: Column(
+              children: [
+                const NotSentWarningBanner(
+                  description: 'Not sent yet. Opens SOS screen at 0.',
                 ),
-              ),
-              const Spacer(),
-              if (sos.isSirenPlaying) ...[
-                SectionCard(
-                  color: AppColors.amberBg,
-                  borderColor: AppColors.amberBorder,
-                  child: Row(
+                const Spacer(),
+                SizedBox(
+                  width: 224,
+                  height: 224,
+                  child: Stack(
+                    alignment: Alignment.center,
                     children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Siren Active (Device Max)',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.amberText,
-                              ),
-                            ),
-                            Text(
-                              'Attracting nearby help',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.amberDark,
-                              ),
-                            ),
-                          ],
+                      SizedBox(
+                        width: 224,
+                        height: 224,
+                        child: CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 12,
+                          backgroundColor: AppColors.sosRedHalo,
+                          color: AppColors.sosRedDark,
                         ),
                       ),
-                      FilledButton(
-                        onPressed: sos.stopSiren,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(110, 44),
-                          backgroundColor: AppColors.amberDark,
-                        ),
-                        child: const Text('Stop Siren'),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '${sos.remainingSeconds}',
+                            style: const TextStyle(
+                              fontSize: 76,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.sosRedDark,
+                              height: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'SECONDS',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-              ],
-              SectionCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'ATTACHED FROM SAVED PROFILE',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.7,
-                        color: AppColors.textMuted,
+                const Spacer(),
+                SectionCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_rounded,
+                        color: AppColors.primaryBlue,
+                        size: 26,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      caregiver
-                          ? 'Location: Caregiver Mode (GPS if available)'
-                          : 'Location: ${profile.formattedLocation()}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    if (!caregiver &&
-                        (profile.mobilityProfile != MobilityProfile.general ||
-                            profile.assistanceNotes.isNotEmpty)) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Needs: ${[
-                          if (profile.mobilityProfile != MobilityProfile.general)
-                            profile.mobilityProfile.displayName,
-                          if (profile.assistanceNotes.isNotEmpty)
-                            profile.assistanceNotes,
-                        ].join(' • ')}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          caregiver
+                              ? 'Location: GPS (Someone else)'
+                              : profile.formattedLocation(),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () async {
-                  await sos.cancelCountdown();
-                  if (context.mounted) Navigator.of(context).pop();
-                },
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 64),
-                  backgroundColor: AppColors.cancelDark,
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () async {
+                    HapticFeedback.heavyImpact();
+                    await sos.cancelCountdown();
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 74),
+                    backgroundColor: AppColors.cancelDark,
+                  ),
+                  child: const Text(
+                    'CANCEL SOS',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                  ),
                 ),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'CANCEL SOS',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                    ),
-                    Text(
-                      'Tap to stop immediately',
-                      style: TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.normal),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Cancelling contacts no one. Nothing has been sent yet.',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

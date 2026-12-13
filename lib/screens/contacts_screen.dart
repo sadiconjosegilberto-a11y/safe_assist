@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/emergency_contact.dart';
 import '../repository/safe_assist_repository.dart';
@@ -9,8 +10,10 @@ import '../widgets/common_widgets.dart';
 class ContactsScreen extends StatelessWidget {
   const ContactsScreen({super.key});
 
-  Future<void> _showContactDialog(BuildContext context,
-      {EmergencyContact? existing}) async {
+  Future<void> _showContactDialog(
+    BuildContext context, {
+    EmergencyContact? existing,
+  }) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final roleCtrl =
         TextEditingController(text: existing?.relationshipOrRole ?? '');
@@ -21,33 +24,44 @@ class ContactsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(existing == null ? 'Add Trusted Contact' : 'Edit Contact'),
+          title: Text(
+            existing == null ? 'Add Contact' : 'Edit Contact',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
+                  style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(labelText: 'Name *'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 TextField(
                   controller: roleCtrl,
+                  style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(
-                      labelText: 'Role / Relationship (e.g., Family, BHW)'),
+                    labelText: 'Relation (e.g. Family, BHW)',
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
+                  style: const TextStyle(fontSize: 18),
                   decoration:
                       const InputDecoration(labelText: 'Phone Number *'),
                 ),
-                CheckboxListTile(
+                const SizedBox(height: 12),
+                SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Primary SOS SMS recipient'),
+                  title: const Text(
+                    'Primary SOS Contact',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
                   value: isPrimary,
-                  onChanged: (val) => setState(() => isPrimary = val ?? false),
+                  onChanged: (val) => setState(() => isPrimary = val),
                 ),
               ],
             ),
@@ -55,39 +69,55 @@ class ContactsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              style: TextButton.styleFrom(minimumSize: const Size(90, 50)),
+              child: const Text('Cancel', style: TextStyle(fontSize: 17)),
             ),
             FilledButton(
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty ||
                     phoneCtrl.text.trim().isEmpty) {
+                  showActionSnackBar(
+                    context,
+                    const ActionError('Enter both Name and Phone Number.'),
+                  );
                   return;
                 }
-                final repo = context.read<SafeAssistRepository>();
-                await repo.addOrUpdateContact(
-                  EmergencyContact(
-                    id: existing?.id,
-                    name: nameCtrl.text.trim(),
-                    relationshipOrRole: roleCtrl.text.trim().isEmpty
-                        ? 'Trusted Contact'
-                        : roleCtrl.text.trim(),
-                    phoneNumber: phoneCtrl.text.trim(),
-                    isPrimary: isPrimary,
-                  ),
-                );
-                if (isPrimary) {
-                  final saved = repo.emergencyContacts.firstWhere(
-                    (c) =>
-                        c.name == nameCtrl.text.trim() &&
-                        c.phoneNumber == phoneCtrl.text.trim(),
+                try {
+                  final repo = context.read<SafeAssistRepository>();
+                  await repo.addOrUpdateContact(
+                    EmergencyContact(
+                      id: existing?.id,
+                      name: nameCtrl.text.trim(),
+                      relationshipOrRole: roleCtrl.text.trim().isEmpty
+                          ? 'Family / Trusted'
+                          : roleCtrl.text.trim(),
+                      phoneNumber: phoneCtrl.text.trim(),
+                      isPrimary: isPrimary,
+                    ),
                   );
-                  if (saved.id != null) {
-                    await repo.pinPrimaryContact(saved.id!);
+                  if (isPrimary) {
+                    final saved = repo.emergencyContacts.firstWhere(
+                      (c) =>
+                          c.name == nameCtrl.text.trim() &&
+                          c.phoneNumber == phoneCtrl.text.trim(),
+                    );
+                    if (saved.id != null) {
+                      await repo.pinPrimaryContact(saved.id!);
+                    }
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx);
+                } catch (_) {
+                  if (context.mounted) {
+                    showActionSnackBar(
+                      context,
+                      const ActionError(
+                        'Could not save contact on this device. Check available storage.',
+                      ),
+                    );
                   }
                 }
-                if (ctx.mounted) Navigator.pop(ctx);
               },
-              style: FilledButton.styleFrom(minimumSize: const Size(90, 42)),
+              style: FilledButton.styleFrom(minimumSize: const Size(110, 52)),
               child: const Text('Save'),
             ),
           ],
@@ -103,26 +133,21 @@ class ContactsScreen extends StatelessWidget {
     final contacts = repo.emergencyContacts;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Emergency Contacts')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showContactDialog(context),
-        icon: const Icon(Icons.person_add),
-        label: const Text('Add Contact'),
-      ),
+      appBar: AppBar(title: const Text('Contacts')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
           SectionCard(
             color: AppColors.primaryBlueLight,
-            borderColor: const Color(0xFFBFDBFE),
+            borderColor: const Color(0xFF93C5FD),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'MDRRMO Maramag (Primary Hotline)',
+                  'MDRRMO Maramag',
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.primaryBlueDark,
                   ),
                 ),
@@ -130,105 +155,104 @@ class ContactsScreen extends StatelessWidget {
                 Text(
                   hotline,
                   style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w900),
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Source: MDRRMO Maramag Official Advisory (Sept 29, 2026)',
-                  style:
-                      TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () async {
+                          HapticFeedback.selectionClick();
                           final res =
                               await CommunicationService.openDialer(hotline);
                           if (context.mounted) showActionSnackBar(context, res);
                         },
                         style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 46)),
-                        icon: const Icon(Icons.call, size: 18),
+                          minimumSize: const Size(0, 56),
+                        ),
+                        icon: const Icon(Icons.call_rounded, size: 22),
                         label: const Text('Call'),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
+                          HapticFeedback.selectionClick();
                           final res = await CommunicationService.openSmsApp(
-                              [hotline], '');
+                            [hotline],
+                            '',
+                          );
                           if (context.mounted) showActionSnackBar(context, res);
                         },
                         style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 46),
-                          backgroundColor: AppColors.surfaceWhite,
+                          minimumSize: const Size(0, 56),
                         ),
-                        icon: const Icon(Icons.sms, size: 18),
-                        label: const Text('SMS'),
+                        icon: const Icon(Icons.sms_rounded, size: 22),
+                        label: const Text('Text'),
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'MDRRMO Official Facebook / Messenger',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Recommended fallback when cellular voice/SMS signal fails. Copy your prepared summary first, then paste in Messenger.',
-                  style:
-                      TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () async {
-                    final res = await CommunicationService.copyToClipboard(
-                        'Mdrrmo Maramag');
+                    HapticFeedback.selectionClick();
+                    final res =
+                        await CommunicationService.openMdrrmoMessenger();
                     if (context.mounted) {
                       showActionSnackBar(
                         context,
                         res,
-                        successMessage:
-                            'Copied "Mdrrmo Maramag" to search in Facebook Messenger.',
+                        successMessage: 'Opening MDRRMO Maramag...',
                       );
                     }
                   },
-                  style:
-                      OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copy Page Name ("Mdrrmo Maramag")'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 54),
+                  ),
+                  icon: const Icon(Icons.chat_bubble_rounded, size: 22),
+                  label: const Text('Open MDRRMO Messenger'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'Trusted Contacts (Family / BHW / Neighbor)',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Trusted Contacts',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: () => _showContactDialog(context),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(124, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                icon: const Icon(Icons.person_add_rounded, size: 22),
+                label: const Text('Add'),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           if (contacts.isEmpty)
             const SectionCard(
               child: Text(
-                'No trusted contacts added yet. Tap "Add Contact" below to save family members or your Barangay Health Worker.',
-                style: TextStyle(color: AppColors.textSecondary),
+                'No contacts added yet. Tap Add to save family or your BHW.',
+                style: TextStyle(fontSize: 17, color: AppColors.textSecondary),
               ),
             )
           else
             ...contacts.map(
               (c) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: SectionCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,50 +263,116 @@ class ContactsScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  c.name,
-                                  style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        c.name,
+                                        style: const TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    if (c.isPrimary) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primaryBlueLight,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: const Text(
+                                          'Primary',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.primaryBlueDark,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   '${c.relationshipOrRole} • ${c.phoneNumber}',
                                   style: const TextStyle(
-                                      fontSize: 13,
-                                      color: AppColors.textSecondary),
+                                    fontSize: 16,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          if (c.isPrimary)
-                            const Chip(
-                              label: Text('Primary',
-                                  style: TextStyle(fontSize: 11)),
+                          if (!c.isPrimary && c.id != null)
+                            IconButton(
+                              tooltip: 'Set Primary',
+                              iconSize: 26,
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              onPressed: () async {
+                                try {
+                                  await repo.pinPrimaryContact(c.id!);
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    showActionSnackBar(
+                                      context,
+                                      const ActionError(
+                                        'Could not update primary contact.',
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              icon: const Icon(Icons.star_outline_rounded),
                             ),
-                          PopupMenuButton<String>(
-                            onSelected: (action) async {
-                              if (action == 'edit') {
-                                await _showContactDialog(context, existing: c);
-                              } else if (action == 'primary' && c.id != null) {
-                                await repo.pinPrimaryContact(c.id!);
-                              } else if (action == 'delete') {
+                          IconButton(
+                            tooltip: 'Edit',
+                            iconSize: 26,
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            onPressed: () =>
+                                _showContactDialog(context, existing: c),
+                            icon: const Icon(Icons.edit_rounded),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete',
+                            iconSize: 26,
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            onPressed: () async {
+                              try {
                                 await repo.deleteContact(c);
+                              } catch (_) {
+                                if (context.mounted) {
+                                  showActionSnackBar(
+                                    context,
+                                    const ActionError(
+                                      'Could not delete contact on this device.',
+                                    ),
+                                  );
+                                }
                               }
                             },
-                            itemBuilder: (_) => [
-                              const PopupMenuItem(
-                                  value: 'edit', child: Text('Edit')),
-                              if (!c.isPrimary)
-                                const PopupMenuItem(
-                                    value: 'primary',
-                                    child: Text('Set as Primary')),
-                              const PopupMenuItem(
-                                  value: 'delete', child: Text('Delete')),
-                            ],
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.sosRedDark,
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
@@ -290,32 +380,37 @@ class ContactsScreen extends StatelessWidget {
                               onPressed: () async {
                                 final res =
                                     await CommunicationService.openDialer(
-                                        c.phoneNumber);
+                                  c.phoneNumber,
+                                );
                                 if (context.mounted) {
                                   showActionSnackBar(context, res);
                                 }
                               },
                               style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 42)),
-                              icon: const Icon(Icons.call, size: 16),
+                                minimumSize: const Size(0, 54),
+                              ),
+                              icon: const Icon(Icons.call_rounded, size: 20),
                               label: const Text('Call'),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () async {
                                 final res =
                                     await CommunicationService.openSmsApp(
-                                        [c.phoneNumber], '');
+                                  [c.phoneNumber],
+                                  '',
+                                );
                                 if (context.mounted) {
                                   showActionSnackBar(context, res);
                                 }
                               },
                               style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 42)),
-                              icon: const Icon(Icons.sms, size: 16),
-                              label: const Text('SMS'),
+                                minimumSize: const Size(0, 54),
+                              ),
+                              icon: const Icon(Icons.sms_rounded, size: 20),
+                              label: const Text('Text'),
                             ),
                           ),
                         ],

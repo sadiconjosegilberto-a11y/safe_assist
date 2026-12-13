@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/sos_provider.dart';
 import '../repository/safe_assist_repository.dart';
@@ -17,21 +18,15 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'SOS Cancel Countdown',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Time allowed to cancel an accidental SOS press',
-                  style:
-                      TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  'SOS Cancel Timer',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -39,11 +34,14 @@ class SettingsScreen extends StatelessWidget {
                     final selected = settings.sosCountdownSeconds == sec;
                     return Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(right: sec == 10 ? 0 : 8),
+                        padding: EdgeInsets.only(right: sec == 10 ? 0 : 10),
                         child: FilledButton(
-                          onPressed: () => repo.setSosCountdownSeconds(sec),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            repo.setSosCountdownSeconds(sec);
+                          },
                           style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 46),
+                            minimumSize: const Size(0, 58),
                             backgroundColor: selected
                                 ? AppColors.primaryBlue
                                 : const Color(0xFFF1F5F9),
@@ -52,120 +50,97 @@ class SettingsScreen extends StatelessWidget {
                                 : AppColors.textPrimary,
                           ),
                           child: Text(
-                            sec == 5 ? '5 sec (Default)' : '$sec sec',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12),
+                            '$sec sec',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Longer timers help users who need extra reaction time.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Emergency Siren',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    Switch(
-                      value: settings.sirenEnabled,
-                      onChanged: repo.setSirenEnabled,
-                    ),
-                  ],
-                ),
-                const Text(
-                  'Plays as loud as your phone allows when SOS countdown ends. Auto-enabled for Mobility profile.',
-                  style:
-                      TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Loud Siren on SOS',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: const Text(
+                    'Sounds alarm when SOS starts',
+                    style: TextStyle(fontSize: 16),
+                  ),
+                  value: settings.sirenEnabled,
+                  onChanged: repo.setSirenEnabled,
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: sos.toggleTestSiren,
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    HapticFeedback.selectionClick();
+                    final res = await sos.toggleTestSiren();
+                    if (context.mounted) {
+                      showActionSnackBar(
+                        context,
+                        res,
+                        successMessage: sos.isSirenPlaying
+                            ? 'Siren playing.'
+                            : 'Siren stopped.',
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 46),
+                    minimumSize: const Size(double.infinity, 56),
                     backgroundColor: AppColors.amberBg,
                     foregroundColor: AppColors.amberText,
-                    side: const BorderSide(color: AppColors.amberBorder),
+                    side: const BorderSide(
+                      color: AppColors.amberBorder,
+                      width: 2,
+                    ),
                   ),
-                  child: Text(
+                  icon: Icon(
                     sos.isSirenPlaying
-                        ? 'Stop Siren Audio'
-                        : 'Test / Stop Siren Audio',
+                        ? Icons.stop_rounded
+                        : Icons.volume_up_rounded,
+                    size: 24,
+                  ),
+                  label: Text(
+                    sos.isSirenPlaying ? 'Stop Siren' : 'Test Siren',
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Default SOS Handoff',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  'After SOS Timer Ends',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 8),
-                RadioListTile<bool>(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Pre-filled SMS (Best for weak signal)'),
-                  value: false,
-                  groupValue: settings.defaultSosHandoffCall,
-                  onChanged: (val) {
-                    if (val != null) repo.setDefaultSosHandoffCall(val);
-                  },
+                const SizedBox(height: 12),
+                SelectableOptionCard(
+                  title: 'Open Pre-Filled SMS',
+                  subtitle: 'Best for weak signal',
+                  selected: !settings.defaultSosHandoffCall,
+                  onTap: () => repo.setDefaultSosHandoffCall(false),
                 ),
-                RadioListTile<bool>(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Direct Phone Call Screen'),
-                  value: true,
-                  groupValue: settings.defaultSosHandoffCall,
-                  onChanged: (val) {
-                    if (val != null) repo.setDefaultSosHandoffCall(val);
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'GPS Coordinates in SOS',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Preview detected coordinates before sending. Automatically falls back to saved Barangay & landmarks indoors.',
-                  style:
-                      TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Status: Ask / Preview before sending (Recommended)',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryBlue,
-                  ),
+                const SizedBox(height: 10),
+                SelectableOptionCard(
+                  title: 'Open Phone Call',
+                  subtitle: 'Dial MDRRMO directly',
+                  selected: settings.defaultSosHandoffCall,
+                  onTap: () => repo.setDefaultSosHandoffCall(true),
                 ),
               ],
             ),

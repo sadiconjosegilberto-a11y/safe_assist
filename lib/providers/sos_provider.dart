@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/app_settings.dart';
+import '../models/emergency_contact.dart';
 import '../repository/safe_assist_repository.dart';
 import '../services/communication_service.dart';
 import '../services/location_service.dart';
@@ -18,6 +19,7 @@ class SosProvider extends ChangeNotifier {
   bool _isCountingDown = false;
   bool _includeGps = true;
   LocationResult _locationResult = const LocationLoading();
+  int _gpsErrorEventId = 0;
 
   SosProvider({
     required SafeAssistRepository repo,
@@ -32,8 +34,17 @@ class SosProvider extends ChangeNotifier {
   bool get isCountingDown => _isCountingDown;
   bool get includeGps => _includeGps;
   LocationResult get locationResult => _locationResult;
+  int get gpsErrorEventId => _gpsErrorEventId;
   ValueListenable<bool> get sirenPlayingListenable => _sirenService.isPlaying;
   bool get isSirenPlaying => _sirenService.isPlaying.value;
+
+  EmergencyContact? get primaryContact =>
+      _repo.emergencyContacts
+          .where((c) => c.isPrimary && c.phoneNumber.trim().isNotEmpty)
+          .firstOrNull ??
+      _repo.emergencyContacts
+          .where((c) => c.phoneNumber.trim().isNotEmpty)
+          .firstOrNull;
 
   String get formattedSosMessage => EmergencyMessageFormatter.formatSosMessage(
         profile: _repo.userProfile,
@@ -42,18 +53,6 @@ class SosProvider extends ChangeNotifier {
         includeGps: _includeGps,
       );
 
-  List<String> get smsRecipients {
-    final hotline = _repo.appSettings.mdrrmoHotline.trim();
-    final primaryContact = _repo.emergencyContacts
-        .where((c) => c.isPrimary && c.phoneNumber.trim().isNotEmpty)
-        .map((c) => c.phoneNumber.trim())
-        .firstOrNull;
-    return [
-      if (hotline.isNotEmpty) hotline,
-      if (primaryContact != null) primaryContact,
-    ];
-  }
-
   void startCountdown({required VoidCallback onFinished}) {
     _timer?.cancel();
     _totalSeconds = _repo.appSettings.sosCountdownSeconds;
@@ -61,9 +60,6 @@ class SosProvider extends ChangeNotifier {
     _isCountingDown = true;
     _includeGps = true;
 
-    if (_repo.appSettings.sirenEnabled) {
-      _sirenService.startSiren();
-    }
     refreshLocation();
     notifyListeners();
 
@@ -75,6 +71,9 @@ class SosProvider extends ChangeNotifier {
         timer.cancel();
         _remainingSeconds = 0;
         _isCountingDown = false;
+        if (_repo.appSettings.sirenEnabled) {
+          _sirenService.startSiren().then((_) => notifyListeners());
+        }
         notifyListeners();
         onFinished();
       }
@@ -88,16 +87,28 @@ class SosProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleIncludeGps(bool value) {
+  Future<void> toggleIncludeGps(bool value) async {
     _includeGps = value;
     notifyListeners();
+    if (value && _locationResult is! LocationAvailable) {
+      await refreshLocation();
+    }
   }
 
   Future<void> refreshLocation() async {
     _locationResult = const LocationLoading();
     notifyListeners();
-    _locationResult = await _locationService.getCurrentOrLastKnownLocation();
+    final result = await _locationService.getCurrentOrLastKnownLocation();
+    _locationResult = result;
+    if (result is LocationUnavailable) {
+      _includeGps = false;
+      _gpsErrorEventId++;
+    }
     notifyListeners();
+  }
+
+  Future<ActionResult> openLocationSettings() {
+    return _locationService.openBestLocationSettings();
   }
 
   Future<void> stopSiren() async {
@@ -105,17 +116,37 @@ class SosProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> toggleTestSiren() async {
+  Future<ActionResult> toggleTestSiren() async {
     if (_sirenService.isPlaying.value) {
       await _sirenService.stopSiren();
+      notifyListeners();
+      return const ActionSuccess();
     } else {
-      await _sirenService.startSiren();
+      final res = await _sirenService.startSiren();
+      notifyListeners();
+      return res;
     }
-    notifyListeners();
   }
 
   Future<ActionResult> sendPreFilledSms() {
-    return CommunicationService.openSmsApp(smsRecipients, formattedSosMessage);
+    final hotline = _repo.appSettings.mdrrmoHotline.trim();
+    return CommunicationService.openSmsApp(
+      [if (hotline.isNotEmpty) hotline],
+      formattedSosMessage,
+    );
+  }
+
+  Future<ActionResult> sendSmsToPrimaryContact() {
+    final contact = primaryContact;
+    if (contact == null) {
+      return Future.value(
+        const ActionError('No trusted contact assigned.'),
+      );
+    }
+    return CommunicationService.openSmsApp(
+      [contact.phoneNumber.trim()],
+      formattedSosMessage,
+    );
   }
 
   Future<ActionResult> callMdrrmo() {

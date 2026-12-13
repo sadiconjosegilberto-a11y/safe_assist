@@ -1,4 +1,4 @@
-﻿import '../models/app_settings.dart';
+import '../models/app_settings.dart';
 import '../models/emergency_report.dart';
 import '../models/enums.dart';
 import '../models/user_profile.dart';
@@ -57,6 +57,8 @@ class EmergencyMessageFormatter {
   static String formatPreparedReport({
     required EmergencyReport report,
     required UserProfile profile,
+    LocationResult? locationResult,
+    bool includeGps = false,
   }) {
     final buffer = StringBuffer()..writeln('EMERGENCY REPORT (SafeAssist)');
 
@@ -86,6 +88,12 @@ class EmergencyMessageFormatter {
         ? 'Unknown / Not specified'
         : locationParts.join(', ');
     buffer.writeln('Where: $whereText');
+
+    final availableGps =
+        (includeGps && locationResult is LocationAvailable) ? locationResult : null;
+    if (availableGps != null) {
+      buffer.writeln('GPS: ${availableGps.toCompactText()}');
+    }
 
     buffer.writeln('What: ${report.incidentType.label}');
     buffer.writeln('When: ${DateTimeUtils.formatTimestamp(report.occurredAtMillis)}');

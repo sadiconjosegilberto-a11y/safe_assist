@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/enums.dart';
 import '../models/user_profile.dart';
@@ -37,6 +38,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _completeSetup({bool skip = false}) async {
+    HapticFeedback.selectionClick();
     setState(() => _saving = true);
     final repo = context.read<SafeAssistRepository>();
     if (!skip) {
@@ -56,6 +58,19 @@ class _SetupScreenState extends State<SetupScreen> {
     await repo.setHasCompletedSetup(true);
   }
 
+  String _mobilitySubtitle(MobilityProfile m) {
+    switch (m) {
+      case MobilityProfile.mobility:
+        return 'Wheelchair, cane, crutches (auto siren)';
+      case MobilityProfile.senior:
+        return 'Senior citizen or health condition';
+      case MobilityProfile.general:
+        return 'No mobility assistance needed';
+      case MobilityProfile.other:
+        return 'Vision, hearing, or other need';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final puroks = MaramagAddressData.puroksForBarangay(_barangay);
@@ -63,70 +78,75 @@ class _SetupScreenState extends State<SetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SafeAssist Quick Setup'),
+        title: const Text('My Info Setup'),
         actions: [
           TextButton(
             onPressed: _saving ? null : () => _completeSetup(skip: true),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(76, 52),
+              textStyle: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             child: const Text('Skip'),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
           const Text(
-            'Set up your local offline profile',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Your details stay on this device and auto-fill SOS messages and emergency forms so you do not have to type during a crisis.',
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            'Saved on this phone only. Used to auto-fill SOS messages.',
+            style: TextStyle(fontSize: 17, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Personal Details',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
+                const Text(
+                  'Name & Phone',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name (Optional)',
-                    border: OutlineInputBorder(),
-                  ),
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(labelText: 'Full Name'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
+                  style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(
-                    labelText: 'Callback Mobile Number (Optional)',
-                    hintText: 'e.g., 0917-123-4567',
-                    border: OutlineInputBorder(),
+                    labelText: 'Mobile Number',
+                    hintText: '0917-123-4567',
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Home Location in Maramag',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
+                const Text(
+                  'Home Address',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   value: _barangay,
-                  decoration: const InputDecoration(
-                    labelText: 'Barangay',
-                    border: OutlineInputBorder(),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
+                  decoration: const InputDecoration(labelText: 'Barangay'),
                   items: MaramagAddressData.barangays
                       .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                       .toList(),
@@ -134,13 +154,15 @@ class _SetupScreenState extends State<SetupScreen> {
                     if (val != null) setState(() => _barangay = val);
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   value: _purok,
-                  decoration: const InputDecoration(
-                    labelText: 'Purok',
-                    border: OutlineInputBorder(),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
+                  decoration: const InputDecoration(labelText: 'Purok'),
                   items: puroks
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                       .toList(),
@@ -148,58 +170,55 @@ class _SetupScreenState extends State<SetupScreen> {
                     if (val != null) setState(() => _purok = val);
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _streetCtrl,
+                  style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(
-                    labelText: 'Street / House Description (Optional)',
-                    border: OutlineInputBorder(),
+                    labelText: 'Street / House',
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _landmarkCtrl,
+                  style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(
-                    labelText: 'Nearest Landmark (e.g., Barangay Chapel)',
-                    border: OutlineInputBorder(),
+                    labelText: 'Nearest Landmark',
+                    hintText: 'e.g. Near Barangay Chapel',
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Mobility & Support Profile',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
                 const Text(
-                  'Mobility support auto-enables the SOS audio siren (adjustable in Settings).',
-                  style:
-                      TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  'Support Needed',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 ...MobilityProfile.values.map(
-                  (profile) => RadioListTile<MobilityProfile>(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(profile.displayName),
-                    value: profile,
-                    groupValue: _mobility,
-                    onChanged: (val) {
-                      if (val != null) setState(() => _mobility = val);
-                    },
+                  (profile) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SelectableOptionCard(
+                      title: profile.displayName,
+                      subtitle: _mobilitySubtitle(profile),
+                      selected: _mobility == profile,
+                      onTap: () => setState(() => _mobility = profile),
+                    ),
                   ),
                 ),
+                const SizedBox(height: 6),
                 TextField(
                   controller: _notesCtrl,
                   maxLength: 120,
+                  style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(
-                    labelText: 'Safe-Handling / Assistance Notes (Optional)',
-                    hintText: 'e.g., Uses crutches; needs safe transfer',
-                    border: OutlineInputBorder(),
+                    labelText: 'Special Notes (Optional)',
+                    hintText: 'e.g. Uses wheelchair, hard of hearing',
                   ),
                 ),
               ],
@@ -208,9 +227,11 @@ class _SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: 20),
           FilledButton(
             onPressed: _saving ? null : () => _completeSetup(skip: false),
-            child: Text(_saving ? 'Saving...' : 'Save & Open SafeAssist'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 64),
+            ),
+            child: Text(_saving ? 'Saving...' : 'Save & Continue'),
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );

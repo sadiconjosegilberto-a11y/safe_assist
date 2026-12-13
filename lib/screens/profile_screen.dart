@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/enums.dart';
 import '../models/user_profile.dart';
@@ -52,7 +53,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  String _mobilitySubtitle(MobilityProfile m) {
+    switch (m) {
+      case MobilityProfile.mobility:
+        return 'Wheelchair, cane, crutches';
+      case MobilityProfile.senior:
+        return 'Senior citizen or health condition';
+      case MobilityProfile.general:
+        return 'No mobility assistance needed';
+      case MobilityProfile.other:
+        return 'Vision, hearing, or other need';
+    }
+  }
+
   Future<void> _save() async {
+    HapticFeedback.selectionClick();
     await context.read<SafeAssistRepository>().saveUserProfile(
           UserProfile(
             fullName: _nameCtrl.text.trim(),
@@ -67,7 +82,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Profile saved locally on this device.')),
+      const SnackBar(
+        content: Text(
+          'Saved on this phone.',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
     );
   }
 
@@ -77,52 +97,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!puroks.contains(_purok)) _purok = puroks.first;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Saved Profile')),
+      appBar: AppBar(title: const Text('My Info')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
         children: [
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Identity & Callback',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
+                const Text(
+                  'Name & Phone',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name',
-                    border: OutlineInputBorder(),
-                  ),
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(labelText: 'Full Name'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Callback Mobile Number',
-                    border: OutlineInputBorder(),
-                  ),
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(labelText: 'Mobile Number'),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Maramag Home Address & Landmarks',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
+                const Text(
+                  'Home Address',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   value: _barangay,
-                  decoration: const InputDecoration(
-                    labelText: 'Barangay',
-                    border: OutlineInputBorder(),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
+                  decoration: const InputDecoration(labelText: 'Barangay'),
                   items: MaramagAddressData.barangays
                       .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                       .toList(),
@@ -130,13 +150,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (val != null) setState(() => _barangay = val);
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
                   value: _purok,
-                  decoration: const InputDecoration(
-                    labelText: 'Purok',
-                    border: OutlineInputBorder(),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
                   ),
+                  decoration: const InputDecoration(labelText: 'Purok'),
                   items: puroks
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                       .toList(),
@@ -144,69 +166,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (val != null) setState(() => _purok = val);
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _streetCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Street / House Description',
-                    border: OutlineInputBorder(),
-                  ),
+                  style: const TextStyle(fontSize: 18),
+                  decoration:
+                      const InputDecoration(labelText: 'Street / House'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _landmarkCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nearest Landmark',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Mobility & Assistance Needs',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                ...MobilityProfile.values.map(
-                  (m) => RadioListTile<MobilityProfile>(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(m.displayName),
-                    value: m,
-                    groupValue: _mobility,
-                    onChanged: (val) {
-                      if (val != null) setState(() => _mobility = val);
-                    },
-                  ),
-                ),
-                TextField(
-                  controller: _notesCtrl,
-                  maxLength: 120,
-                  decoration: const InputDecoration(
-                    labelText: 'Assistance / Safe-Handling Notes',
-                    border: OutlineInputBorder(),
-                  ),
+                  style: const TextStyle(fontSize: 18),
+                  decoration:
+                      const InputDecoration(labelText: 'Nearest Landmark'),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _save,
-            child: const Text('Save Profile'),
-          ),
-          const SizedBox(height: 8),
-          const Center(
-            child: Text(
-              'Stored locally on this device only.',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Support Needed',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                ...MobilityProfile.values.map(
+                  (m) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SelectableOptionCard(
+                      title: m.displayName,
+                      subtitle: _mobilitySubtitle(m),
+                      selected: _mobility == m,
+                      onTap: () => setState(() => _mobility = m),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _notesCtrl,
+                  maxLength: 120,
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(
+                    labelText: 'Special Notes (Optional)',
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: _save,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(double.infinity, 64),
+            ),
+            child: const Text('Save Info'),
+          ),
         ],
       ),
     );

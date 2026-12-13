@@ -168,7 +168,7 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: selectedBarangay,
+            initialValue: selectedBarangay,
             dropdownColor: p.cardBg,
             style: TextStyle(
               fontSize: 18,
@@ -183,7 +183,8 @@ class _WhereNeedsScreenState extends State<WhereNeedsScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: selectedPurok,
+            key: ValueKey(selectedPurok),
+            initialValue: selectedPurok,
             dropdownColor: p.cardBg,
             style: TextStyle(
               fontSize: 18,

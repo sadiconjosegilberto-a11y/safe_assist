@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_settings.dart';
 
@@ -12,13 +13,20 @@ class SettingsStorage {
   static const _kCaregiverModeEnabled = 'caregiver_mode_enabled';
   static const _kDefaultSosHandoffCall = 'default_sos_handoff_call';
   static const _kMdrrmoHotline = 'mdrrmo_hotline';
+  static const _kThemeMode = 'theme_mode';
 
   Future<AppSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
     final savedSec = prefs.getInt(_kSosCountdownSeconds);
     final validSec =
-        (savedSec != null && [3, 5, 10].contains(savedSec)) ? savedSec : 5;
+        (savedSec != null && [0, 3, 5, 10].contains(savedSec)) ? savedSec : 5;
     final savedHotline = prefs.getString(_kMdrrmoHotline) ?? '';
+    final savedTheme = prefs.getString(_kThemeMode) ?? 'system';
+    final themeMode = switch (savedTheme) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
 
     return AppSettings(
       hasCompletedSetup: prefs.getBool(_kHasCompletedSetup) ?? false,
@@ -33,6 +41,7 @@ class SettingsStorage {
       mdrrmoHotline: savedHotline.trim().isNotEmpty
           ? savedHotline
           : AppSettings.defaultMdrrmoHotline,
+      themeMode: themeMode,
     );
   }
 
@@ -48,7 +57,7 @@ class SettingsStorage {
 
   Future<void> setSosCountdownSeconds(int seconds) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_kSosCountdownSeconds, seconds.clamp(3, 10));
+    await prefs.setInt(_kSosCountdownSeconds, seconds.clamp(0, 10));
   }
 
   Future<void> setSirenEnabled(bool enabled, {bool userOverridden = true}) async {
@@ -80,5 +89,15 @@ class SettingsStorage {
         ? AppSettings.defaultMdrrmoHotline
         : hotline.trim();
     await prefs.setString(_kMdrrmoHotline, cleaned);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = switch (mode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+    await prefs.setString(_kThemeMode, value);
   }
 }

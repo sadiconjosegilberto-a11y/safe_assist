@@ -56,11 +56,22 @@ class SosProvider extends ChangeNotifier {
   void startCountdown({required VoidCallback onFinished}) {
     _timer?.cancel();
     _totalSeconds = _repo.appSettings.sosCountdownSeconds;
+    _includeGps = true;
+    refreshLocation();
+
+    if (_totalSeconds <= 0) {
+      _remainingSeconds = 0;
+      _isCountingDown = false;
+      if (_repo.appSettings.sirenEnabled) {
+        _sirenService.startSiren().then((_) => notifyListeners());
+      }
+      notifyListeners();
+      Future.microtask(onFinished);
+      return;
+    }
+
     _remainingSeconds = _totalSeconds;
     _isCountingDown = true;
-    _includeGps = true;
-
-    refreshLocation();
     notifyListeners();
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {

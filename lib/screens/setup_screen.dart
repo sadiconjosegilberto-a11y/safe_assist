@@ -1,10 +1,10 @@
-import '../services/communication_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/enums.dart';
 import '../models/user_profile.dart';
 import '../repository/safe_assist_repository.dart';
+import '../services/communication_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/maramag_address_data.dart';
 import '../widgets/common_widgets.dart';
@@ -17,18 +17,6 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
-  Future<void> _skipInitialSetup() async {
-    HapticFeedback.selectionClick();
-    final repo = context.read<SafeAssistRepository>();
-    await repo.saveUserProfile(repo.userProfile);
-    if (mounted) {
-      showActionSnackBar(
-        context,
-        const ActionSuccess(),
-        successMessage: 'Setup skipped. You can update your info anytime in Profile.',
-      );
-    }
-  }
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _streetCtrl = TextEditingController();
@@ -69,6 +57,14 @@ class _SetupScreenState extends State<SetupScreen> {
       );
     }
     await repo.setHasCompletedSetup(true);
+    if (skip && mounted) {
+      showActionSnackBar(
+        context,
+        const ActionSuccess(),
+        successMessage:
+            'Setup skipped. You can update your info anytime in My Info.',
+      );
+    }
   }
 
   String _mobilitySubtitle(MobilityProfile m) {
@@ -92,20 +88,20 @@ class _SetupScreenState extends State<SetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('My Info Setup'),
+        title: const Text('My Info Setup'),
         actions: [
           TextButton(
             onPressed: _saving ? null : () => _completeSetup(skip: true),
             style: TextButton.styleFrom(
               minimumSize: const Size(76, 52),
-              textStyle: TextStyle(
+              textStyle: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            child: Text('Skip'),
+            child: const Text('Skip'),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
         ],
       ),
       body: ListView(
@@ -115,27 +111,27 @@ class _SetupScreenState extends State<SetupScreen> {
             'Saved on this phone only. Used to auto-fill SOS messages.',
             style: TextStyle(fontSize: 17, color: p.textSecondary),
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Name & Phone',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _nameCtrl,
-                  style: TextStyle(fontSize: 18),
-                  decoration: InputDecoration(labelText: 'Full Name'),
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(labelText: 'Full Name'),
                 ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  style: TextStyle(fontSize: 18),
-                  decoration: InputDecoration(
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(
                     labelText: 'Mobile Number',
                     hintText: '0917-123-4567',
                   ),
@@ -143,25 +139,25 @@ class _SetupScreenState extends State<SetupScreen> {
               ],
             ),
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Home Address',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-            dropdownColor: p.cardBg,
-                  value: _barangay,
+                  dropdownColor: p.cardBg,
+                  initialValue: _barangay,
                   style: TextStyle(
                     fontSize: 18,
                     color: p.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
-                  decoration: InputDecoration(labelText: 'Barangay'),
+                  decoration: const InputDecoration(labelText: 'Barangay'),
                   items: MaramagAddressData.barangays
                       .map((b) => DropdownMenuItem(value: b, child: Text(b)))
                       .toList(),
@@ -169,36 +165,38 @@ class _SetupScreenState extends State<SetupScreen> {
                     if (val != null) setState(() => _barangay = val);
                   },
                 ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 DropdownButtonFormField<String>(
-            dropdownColor: p.cardBg,
-                  value: _purok,
+                  key: ValueKey(_purok),
+                  dropdownColor: p.cardBg,
+                  initialValue: _purok,
                   style: TextStyle(
                     fontSize: 18,
                     color: p.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
-                  decoration: InputDecoration(labelText: 'Purok'),
+                  decoration: const InputDecoration(labelText: 'Purok'),
                   items: puroks
-                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                      .map((item) =>
+                          DropdownMenuItem(value: item, child: Text(item)))
                       .toList(),
                   onChanged: (val) {
                     if (val != null) setState(() => _purok = val);
                   },
                 ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _streetCtrl,
-                  style: TextStyle(fontSize: 18),
-                  decoration: InputDecoration(
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(
                     labelText: 'Street / House',
                   ),
                 ),
-                SizedBox(height: 14),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _landmarkCtrl,
-                  style: TextStyle(fontSize: 18),
-                  decoration: InputDecoration(
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(
                     labelText: 'Nearest Landmark',
                     hintText: 'e.g. Near Barangay Chapel',
                   ),
@@ -206,16 +204,16 @@ class _SetupScreenState extends State<SetupScreen> {
               ],
             ),
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Support Needed',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 ...MobilityProfile.values.map(
                   (profile) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -227,12 +225,12 @@ class _SetupScreenState extends State<SetupScreen> {
                     ),
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 TextField(
                   controller: _notesCtrl,
                   maxLength: 120,
-                  style: TextStyle(fontSize: 18),
-                  decoration: InputDecoration(
+                  style: const TextStyle(fontSize: 18),
+                  decoration: const InputDecoration(
                     labelText: 'Special Notes (Optional)',
                     hintText: 'e.g. Uses wheelchair, hard of hearing',
                   ),
@@ -240,7 +238,7 @@ class _SetupScreenState extends State<SetupScreen> {
               ],
             ),
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
           FilledButton(
             onPressed: _saving ? null : () => _completeSetup(skip: false),
             style: FilledButton.styleFrom(
@@ -250,7 +248,7 @@ class _SetupScreenState extends State<SetupScreen> {
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: _skipInitialSetup,
+            onPressed: _saving ? null : () => _completeSetup(skip: true),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 56),
             ),

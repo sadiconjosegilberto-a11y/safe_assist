@@ -108,13 +108,24 @@ class SettingsScreen extends StatelessWidget {
                     color: p.textPrimary,
                   ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  settings.sosCountdownSeconds == 0
+                      ? 'Opens SOS screen immediately (no countdown)'
+                      : 'Gives you ${settings.sosCountdownSeconds} seconds to cancel',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: p.textSecondary,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Row(
-                  children: [3, 5, 10].map((sec) {
+                  children: [0, 3, 5, 10].map((sec) {
                     final selected = settings.sosCountdownSeconds == sec;
                     return Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(right: sec == 10 ? 0 : 10),
+                        padding: EdgeInsets.only(right: sec == 10 ? 0 : 8),
                         child: FilledButton(
                           onPressed: () {
                             HapticFeedback.selectionClick();
@@ -122,6 +133,7 @@ class SettingsScreen extends StatelessWidget {
                           },
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(0, 58),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
                             backgroundColor:
                                 selected ? p.primary : p.scaffoldBg,
                             foregroundColor:
@@ -132,8 +144,10 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           child: Text(
                             '$sec sec',
+                            maxLines: 1,
+                            softWrap: false,
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: 17,
                               fontWeight: FontWeight.w800,
                             ),
                           ),

@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 class AppSettings {
   static const String defaultMdrrmoHotline = '0966-768-2770';
 
@@ -10,6 +12,7 @@ class AppSettings {
   final bool caregiverModeEnabled;
   final bool defaultSosHandoffCall; // false = Pre-filled SMS, true = Direct Call
   final String mdrrmoHotline;
+  final ThemeMode themeMode;
 
   const AppSettings({
     this.hasCompletedSetup = false,
@@ -21,6 +24,7 @@ class AppSettings {
     this.caregiverModeEnabled = false,
     this.defaultSosHandoffCall = false,
     this.mdrrmoHotline = defaultMdrrmoHotline,
+    this.themeMode = ThemeMode.system,
   });
 
   AppSettings copyWith({
@@ -33,6 +37,7 @@ class AppSettings {
     bool? caregiverModeEnabled,
     bool? defaultSosHandoffCall,
     String? mdrrmoHotline,
+    ThemeMode? themeMode,
   }) {
     return AppSettings(
       hasCompletedSetup: hasCompletedSetup ?? this.hasCompletedSetup,
@@ -46,6 +51,7 @@ class AppSettings {
       defaultSosHandoffCall:
           defaultSosHandoffCall ?? this.defaultSosHandoffCall,
       mdrrmoHotline: mdrrmoHotline ?? this.mdrrmoHotline,
+      themeMode: themeMode ?? this.themeMode,
     );
   }
 }

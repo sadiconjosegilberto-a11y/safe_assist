@@ -21,6 +21,17 @@ class HomeScreen extends StatelessWidget {
   void _triggerSos(BuildContext context) {
     HapticFeedback.heavyImpact();
     final sos = context.read<SosProvider>();
+    final countdownSec =
+        context.read<SafeAssistRepository>().appSettings.sosCountdownSeconds;
+
+    if (countdownSec <= 0) {
+      sos.startCountdown(onFinished: () {});
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SosReadyScreen()),
+      );
+      return;
+    }
+
     sos.startCountdown(
       onFinished: () {
         if (!context.mounted) return;
@@ -246,7 +257,7 @@ class HomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '${settings.sosCountdownSeconds}s cancel timer',
+                          settings.sosCountdownSeconds == 0 ? 'Instant SOS (0s timer)' : '${settings.sosCountdownSeconds}s cancel timer',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

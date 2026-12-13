@@ -1,7 +1,4 @@
-import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import '../data/database_helper.dart';
 import '../data/settings_storage.dart';
 import '../models/app_settings.dart';
@@ -19,6 +16,7 @@ class SafeAssistRepository extends ChangeNotifier {
   UserProfile get userProfile => _userProfile;
   List<EmergencyContact> get emergencyContacts => _emergencyContacts;
   AppSettings get appSettings => _appSettings;
+  ThemeMode get themeMode => _appSettings.themeMode;
 
   SafeAssistRepository({
     DatabaseHelper? db,
@@ -126,40 +124,9 @@ class SafeAssistRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  ThemeMode _themeMode = ThemeMode.system;
-  ThemeMode get themeMode => _themeMode;
-
-  Future<File> _themePrefFile() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}${Platform.pathSeparator}safe_assist_theme_mode.txt');
-  }
-
-  Future<void> loadThemeMode() async {
-    try {
-      final file = await _themePrefFile();
-      if (await file.exists()) {
-        final raw = (await file.readAsString()).trim();
-        _themeMode = switch (raw) {
-          'light' => ThemeMode.light,
-          'dark' => ThemeMode.dark,
-          _ => ThemeMode.system,
-        };
-        notifyListeners();
-      }
-    } catch (_) {}
-  }
-
   Future<void> setThemeMode(ThemeMode mode) async {
-    _themeMode = mode;
+    await _settingsStorage.setThemeMode(mode);
+    _appSettings = _appSettings.copyWith(themeMode: mode);
     notifyListeners();
-    try {
-      final file = await _themePrefFile();
-      final value = switch (mode) {
-        ThemeMode.light => 'light',
-        ThemeMode.dark => 'dark',
-        ThemeMode.system => 'system',
-      };
-      await file.writeAsString(value);
-    } catch (_) {}
   }
 }

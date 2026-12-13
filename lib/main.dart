@@ -11,6 +11,7 @@ import 'screens/settings_screen.dart';
 import 'screens/setup_screen.dart';
 import 'services/location_service.dart';
 import 'services/siren_service.dart';
+import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -50,16 +51,18 @@ class SafeAssistApp extends StatelessWidget {
     final hasCompletedSetup = context.select<SafeAssistRepository, bool>(
       (r) => r.appSettings.hasCompletedSetup,
     );
+    final themeMode = context.select<SafeAssistRepository, ThemeMode>(
+      (r) => r.themeMode,
+    );
 
-    return Consumer<SafeAssistRepository>(
-        builder: (context, repo, _) => MaterialApp(
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: repo.themeMode,
+    return MaterialApp(
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeMode,
       title: 'SafeAssist',
       debugShowCheckedModeBanner: false,
       home: hasCompletedSetup ? const MainShellScreen() : const SetupScreen(),
-    ));
+    );
   }
 }
 
@@ -87,6 +90,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
     final pages = [
       HomeScreen(
         onOpenContactsTab: () => setState(() => _selectedIndex = 1),
@@ -99,9 +103,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+            top: BorderSide(color: p.borderSubtle, width: 1.5),
           ),
         ),
         child: NavigationBar(
